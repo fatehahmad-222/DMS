@@ -1,0 +1,8 @@
+allowBuilds:
+  '@embedded-postgres/windows-x64': true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.91.0
+packages:
+  - apps/*
+  - packages/*

@@ -1,0 +1,43 @@
+{
+  "name": "dms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DMS - Distributor Management System. Multi-company distribution operations for Pakistan and beyond.",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n db,api,web -c green,cyan,magenta \"pnpm db:dev\" \"pnpm --filter @dms/api dev\" \"pnpm --filter @dms/web dev\"",
+    "dev:api": "pnpm --filter @dms/api dev",
+    "dev:web": "pnpm --filter @dms/web dev",
+    "db:dev": "pnpm --filter @dms/db dev",
+    "db:migrate": "pnpm --filter @dms/db migrate",
+    "db:seed": "pnpm --filter @dms/db seed",
+    "db:push": "pnpm --filter @dms/db seed",
+    "db:reset": "pnpm --filter @dms/db reset",
+    "db:snapshot": "pnpm --filter @dms/db snapshot",
+    "build": "turbo run build --filter=!//",
+    "lint": "eslint .",
+    "typecheck": "turbo run typecheck --filter=!//",
+    "test": "turbo run test --filter=!//",
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky || exit 0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.0",
+    "globals": "^16.3.0",
+    "husky": "^9.1.7",
+    "prettier": "^3.6.2",
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.14",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.42.0",
+    "vitest": "^3.2.7"
+  }
+}
