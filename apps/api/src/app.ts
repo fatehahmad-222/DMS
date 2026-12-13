@@ -9,7 +9,10 @@ import { registerAuth } from './plugins/auth.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerDashboardRoutes } from './routes/dashboard.js';
+import { registerMastersRoutes } from './routes/masters.js';
 import { registerPlatformRoutes } from './routes/platform.js';
+import { registerReportsRoutes } from './routes/reports.js';
+import { registerSalesRoutes } from './routes/sales.js';
 
 function originAllowed(origin: string | undefined): boolean {
   if (!origin) return true;
@@ -58,8 +61,11 @@ export async function buildApp(options: { logger?: boolean } = {}): Promise<Fast
   registerAuth(app);
   registerHealthRoutes(app);
   registerAuthRoutes(app);
-  registerPlatformRoutes(app);
   registerDashboardRoutes(app);
+  registerMastersRoutes(app);
+  registerPlatformRoutes(app);
+  registerReportsRoutes(app);
+  registerSalesRoutes(app);
 
   app.get('/', async () => ({
     data: { service: 'dms-api', name: config.appName },

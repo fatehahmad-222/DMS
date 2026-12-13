@@ -6,6 +6,7 @@ export * from './components/card.js';
 export * from './components/dropdown-menu.js';
 export * from './components/input.js';
 export * from './components/label.js';
+export * from './components/select.js';
 export * from './components/separator.js';
 export * from './components/skeleton.js';
 export * from './components/spinner.js';
