@@ -157,7 +157,12 @@ export default function NewInvoicePage() {
       toast.success('Invoice created');
       router.push('/sales/invoices');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Failed to create invoice');
+      const details = e?.details;
+      if (details && Array.isArray(details)) {
+        toast.error(details.map((d: any) => `${d.path?.[0] ?? 'field'}: ${d.message}`).join('\n'));
+      } else {
+        toast.error(e?.message ?? 'Failed to create invoice');
+      }
     }
   };
 

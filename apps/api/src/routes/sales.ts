@@ -118,7 +118,7 @@ export function registerSalesRoutes(app: FastifyInstance): void {
                  price_list_id, invoice_date, due_date, status, delivery_status, source, subtotal, discount_amount,
                  scheme_discount, tax_amount, freight_amount, total, paid_amount, credit_note_amount, balance,
                  notes, created_by, updated_by)
-             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft','pending','office',$10,$11,$12,$13,0,$10,0,0,$10,$14,$15,$15)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft','pending','office',$10,$11,$12,$13,0,$14,0,0,$14,$15,$16)
              returning id, invoice_no`,
             [
               tenantId,
@@ -132,7 +132,9 @@ export function registerSalesRoutes(app: FastifyInstance): void {
               body.dueDate ?? null,
               subtotal,
               0,
+              0,
               taxAmount,
+              total,
               body.notes ?? null,
               auth.id,
               auth.id,
