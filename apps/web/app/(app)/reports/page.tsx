@@ -58,7 +58,7 @@ export default function ReportsPage() {
   useEffect(() => {
     (async () => {
       try {
-        const result = await fetchApi<ReportsData>('/api/v1/reports');
+        const result = await fetchApi<ReportsData>('/api/reports');
         setData(result ?? { monthlySales: [], monthlyCollections: [], topRetailers: [] });
       } finally {
         setLoading(false);

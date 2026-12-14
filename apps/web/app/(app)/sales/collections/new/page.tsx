@@ -89,10 +89,10 @@ export default function NewCollectionPage() {
     (async () => {
       try {
         const [r, b, rt, s] = await Promise.all([
-          fetchApi<LookupItem[]>(`/api/v1/masters/retailers?pageSize=200`),
-          fetchApi<LookupItem[]>(`/api/v1/masters/branches?pageSize=50`),
-          fetchApi<LookupItem[]>(`/api/v1/masters/routes?pageSize=50`),
-          fetchApi<LookupItem[]>(`/api/v1/masters/staff?pageSize=100`),
+          fetchApi<LookupItem[]>(`/api/masters/retailers?pageSize=200`),
+          fetchApi<LookupItem[]>(`/api/masters/branches?pageSize=50`),
+          fetchApi<LookupItem[]>(`/api/masters/routes?pageSize=50`),
+          fetchApi<LookupItem[]>(`/api/masters/staff?pageSize=100`),
         ]);
         setLookup({
           retailers: r ?? [],
@@ -108,7 +108,7 @@ export default function NewCollectionPage() {
 
   const onSubmit = async (values: any) => {
     try {
-      await apiFetch('/api/v1/sales/collections', {
+      await apiFetch('/api/sales/collections', {
         method: 'POST',
         body: JSON.stringify(values),
       });
@@ -213,3 +213,4 @@ export default function NewCollectionPage() {
     </form>
   );
 }
+

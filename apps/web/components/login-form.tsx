@@ -33,7 +33,7 @@ export function LoginForm() {
   async function onSubmit(values: FormValues) {
     setError(null);
     try {
-      const { user } = await apiFetch<LoginResponse>('/api/v1/auth/login', {
+      const { user } = await apiFetch<LoginResponse>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify(values),
       });

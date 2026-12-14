@@ -56,7 +56,7 @@ export default async function PlatformTenantsPage({
   if (status) params.set('filter.status', status);
 
   const response = await serverApiGet<TenantSummary[]>(
-    `/api/v1/platform/tenants?${params.toString()}`,
+    `/api/platform/tenants?${params.toString()}`,
   );
   if (!response) redirect('/login');
   const tenants = response.data;

@@ -49,7 +49,7 @@ export default async function DashboardPage() {
 
   const { t } = await getServerT();
   const currency = user.tenant?.currency ?? 'PKR';
-  const response = await serverApiGet<DashboardSummary>('/api/v1/dashboard/summary');
+  const response = await serverApiGet<DashboardSummary>('/api/dashboard/summary');
   if (!response) redirect('/login');
   const summary = response.data;
 

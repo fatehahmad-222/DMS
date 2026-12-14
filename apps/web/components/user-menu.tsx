@@ -28,7 +28,7 @@ export function UserMenu({ user }: { user: AuthUser }) {
   async function signOut() {
     setPending(true);
     try {
-      await apiFetch('/api/v1/auth/logout', { method: 'POST' });
+      await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch {
       // Clear the client regardless of the API response.
     }

@@ -8,8 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "concurrently -k -n db,api,web -c green,cyan,magenta \"pnpm db:dev\" \"pnpm --filter @dms/api dev\" \"pnpm --filter @dms/web dev\"",
-    "dev:api": "pnpm --filter @dms/api dev",
+    "dev": "concurrently -k -n db,web -c green,magenta \"pnpm db:dev\" \"pnpm --filter @dms/web dev\"",
     "dev:web": "pnpm --filter @dms/web dev",
     "db:dev": "pnpm --filter @dms/db dev",
     "db:migrate": "pnpm --filter @dms/db migrate",

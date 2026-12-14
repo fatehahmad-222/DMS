@@ -110,14 +110,14 @@ export default function NewInvoicePage() {
     (async () => {
       try {
         const [r, p, b, w, rt, s] = await Promise.all([
-          fetchApi<LookupItem[]>(`/api/v1/masters/retailers?pageSize=200`),
+          fetchApi<LookupItem[]>(`/api/masters/retailers?pageSize=200`),
           fetchApi<Array<LookupItem & { tradePrice: number }>>(
-            `/api/v1/masters/products?pageSize=200`,
+            `/api/masters/products?pageSize=200`,
           ),
-          fetchApi<LookupItem[]>(`/api/v1/masters/branches?pageSize=50`),
-          fetchApi<LookupItem[]>(`/api/v1/masters/warehouses?pageSize=50`),
-          fetchApi<LookupItem[]>(`/api/v1/masters/routes?pageSize=50`),
-          fetchApi<LookupItem[]>(`/api/v1/masters/staff?pageSize=100`),
+          fetchApi<LookupItem[]>(`/api/masters/branches?pageSize=50`),
+          fetchApi<LookupItem[]>(`/api/masters/warehouses?pageSize=50`),
+          fetchApi<LookupItem[]>(`/api/masters/routes?pageSize=50`),
+          fetchApi<LookupItem[]>(`/api/masters/staff?pageSize=100`),
         ]);
         setLookup({
           retailers: r ?? [],
@@ -150,7 +150,7 @@ export default function NewInvoicePage() {
 
   const onSubmit = async (values: any) => {
     try {
-      await apiFetch('/api/v1/sales/invoices', {
+      await apiFetch('/api/sales/invoices', {
         method: 'POST',
         body: JSON.stringify(values),
       });
@@ -344,3 +344,4 @@ export default function NewInvoicePage() {
     </form>
   );
 }
+

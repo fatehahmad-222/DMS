@@ -82,7 +82,7 @@ export default function NewRetailerPage() {
     (async () => {
       try {
         const [rt] = await Promise.all([
-          fetchApi<LookupItem[]>(`/api/v1/masters/routes?pageSize=50`),
+          fetchApi<LookupItem[]>(`/api/masters/routes?pageSize=50`),
         ]);
         setLookup({ branches: [], routes: rt ?? [] });
       } finally {
@@ -93,7 +93,7 @@ export default function NewRetailerPage() {
 
   const onSubmit = async (values: any) => {
     try {
-      await apiFetch('/api/v1/masters/retailers', {
+      await apiFetch('/api/masters/retailers', {
         method: 'POST',
         body: JSON.stringify(values),
       });
@@ -210,3 +210,4 @@ export default function NewRetailerPage() {
     </form>
   );
 }
+

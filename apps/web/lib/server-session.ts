@@ -1,7 +1,6 @@
 import type { ListMeta } from '@dms/shared';
 import { cookies } from 'next/headers';
 import type { AuthUser } from '@dms/shared';
-import { API_ORIGIN } from './constants';
 import { SESSION_COOKIE } from './i18n';
 
 interface ApiEnvelope<T> {
@@ -21,7 +20,7 @@ export async function serverApiGet<T>(
   const token = await sessionToken();
   if (!token) return null;
 
-  const response = await fetch(`${API_ORIGIN}${path}`, {
+  const response = await fetch(path, {
     method: init?.method ?? 'GET',
     body: init?.body,
     headers: {
@@ -41,7 +40,7 @@ export async function serverApiGet<T>(
 
 export async function getSessionUser(): Promise<AuthUser | null> {
   try {
-    const result = await serverApiGet<{ user: AuthUser }>('/api/v1/auth/me');
+    const result = await serverApiGet<{ user: AuthUser }>('/api/auth/me');
     return result?.data.user ?? null;
   } catch {
     return null;
