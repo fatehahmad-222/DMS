@@ -1,6 +1,12 @@
 ﻿import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { hashPassword } from '@/lib/password';
+import { randomBytes, scryptSync } from 'node:crypto';
+
+function hashPassword(password: string, salt?: string): string {
+  const saltHex = salt ?? randomBytes(16).toString('hex');
+  const derived = scryptSync(password, Buffer.from(saltHex, 'hex'), 64);
+  return `scrypt$${saltHex}$${derived.toString('hex')}`;
+}
 
 export async function POST(request: Request) {
   const secret = request.headers.get('x-seed-secret');
