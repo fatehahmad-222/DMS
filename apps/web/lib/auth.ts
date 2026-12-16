@@ -37,9 +37,15 @@ export async function withTenantClient<T>(
 ): Promise<T> {
   const client = await pool.connect();
   try {
-    await client.query("select set_config('app.tenant_id', $1, true)", [ctx.tenantId ?? '']);
-    await client.query("select set_config('app.platform_admin', $2, true)", [String(ctx.platformAdmin)]);
-    return await fn(client);
+    await client.query('begin');
+    await client.query("select set_config('app.tenant_id', $1::text, true)", [ctx.tenantId ?? '']);
+    await client.query("select set_config('app.platform_admin', $1::text, true)", [String(ctx.platformAdmin)]);
+    const result = await fn(client);
+    await client.query('commit');
+    return result;
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
   } finally {
     client.release();
   }

@@ -79,7 +79,8 @@ export async function POST(request: Request) {
       maxAge: 30 * 86_400,
     });
     return response;
-  } catch {
+  } catch (error) {
+    console.error('login failed', error);
     return Response.json({ error: { code: 'UNAUTHENTICATED', message: 'Invalid email or password' } }, { status: 401 });
   }
 }
