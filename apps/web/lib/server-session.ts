@@ -1,5 +1,5 @@
 import type { ListMeta } from '@dms/shared';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import type { AuthUser } from '@dms/shared';
 import { SESSION_COOKIE } from './i18n';
 
@@ -13,6 +13,16 @@ async function sessionToken(): Promise<string | undefined> {
   return store.get(SESSION_COOKIE)?.value;
 }
 
+async function baseUrl(): Promise<string> {
+  const store = await headers();
+  const host = store.get('x-forwarded-host') ?? store.get('host');
+  const proto = store.get('x-forwarded-proto') ?? 'http';
+  if (host) return `${proto}://${host}`;
+  const configured = process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL;
+  if (configured) return configured.replace(/\/$/, '');
+  return 'http://localhost:3000';
+}
+
 export async function serverApiGet<T>(
   path: string,
   init?: { method?: string; body?: string },
@@ -20,7 +30,8 @@ export async function serverApiGet<T>(
   const token = await sessionToken();
   if (!token) return null;
 
-  const response = await fetch(path, {
+  const url = `${await baseUrl()}${path}`;
+  const response = await fetch(url, {
     method: init?.method ?? 'GET',
     body: init?.body,
     headers: {
