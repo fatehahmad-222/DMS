@@ -1,4 +1,12 @@
-import { scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+
+const KEY_LENGTH = 64;
+
+export function hashPassword(password: string): string {
+  const saltHex = randomBytes(16).toString('hex');
+  const derived = scryptSync(password, Buffer.from(saltHex, 'hex'), KEY_LENGTH);
+  return `scrypt$${saltHex}$${derived.toString('hex')}`;
+}
 
 export function verifyPassword(password: string, stored: string | null | undefined): boolean {
   if (!stored) return false;

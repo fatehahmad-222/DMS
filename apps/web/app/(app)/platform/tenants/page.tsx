@@ -19,9 +19,17 @@ import {
 import { Building2, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { TenantCreateDialog } from '@/components/tenant-create-dialog';
 import type { MessageKey } from '@/lib/i18n';
 import { getServerT } from '@/lib/server-preferences';
 import { getSessionUser, serverApiGet } from '@/lib/server-session';
+
+interface PlanRow {
+  id: string;
+  code: string;
+  name: string;
+  isActive?: boolean;
+}
 
 const STATUSES = ['active', 'trial', 'suspended', 'cancelled'] as const;
 
@@ -61,6 +69,8 @@ export default async function PlatformTenantsPage({
   if (!response) redirect('/login');
   const tenants = response.data;
   const meta: ListMeta | undefined = response.meta;
+  const plansResponse = await serverApiGet<PlanRow[]>('/api/platform/plans');
+  const plans = (plansResponse?.data ?? []).filter((plan) => plan.isActive !== false);
 
   const total = meta?.total ?? tenants.length;
   const from = total === 0 ? 0 : (page - 1) * (meta?.pageSize ?? 25) + 1;
@@ -94,6 +104,7 @@ export default async function PlatformTenantsPage({
                 {t('platform.showing', { from, to, total })}
               </CardDescription>
             </div>
+            <TenantCreateDialog plans={plans.map((plan) => ({ id: plan.id, code: plan.code, name: plan.name }))} />
           </div>
 
           <form action="/platform/tenants" className="flex flex-wrap items-end gap-2">
