@@ -1,7 +1,12 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
 import { z } from 'zod';
-import { randomUUID } from 'node:crypto';
+import { nextDocumentNumber } from '@/lib/doc-number';
+
+const emptyToNull = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
+const optionalUuid = z.preprocess(emptyToNull, z.string().uuid().nullable().optional());
+const optionalText = z.preprocess(emptyToNull, z.string().nullable().optional());
 
 const lineSchema = z.object({
   productId: z.string().uuid(),
@@ -14,12 +19,12 @@ const lineSchema = z.object({
 const orderBodySchema = z.object({
   retailerId: z.string().uuid(),
   branchId: z.string().uuid(),
-  warehouseId: z.string().uuid().optional().nullable(),
-  routeId: z.string().uuid().optional().nullable(),
-  salesmanStaffId: z.string().uuid().optional().nullable(),
+  warehouseId: optionalUuid,
+  routeId: optionalUuid,
+  salesmanStaffId: optionalUuid,
   orderDate: z.coerce.date(),
   lines: z.array(lineSchema).min(1),
-  notes: z.string().optional().nullable(),
+  notes: optionalText,
 });
 
 export async function POST(request: Request) {
@@ -36,7 +41,7 @@ export async function POST(request: Request) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });
     }
 
-    return withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
+    return await withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
       const body = orderBodySchema.parse(await request.json());
 
       const retailerResult = await client.query<{ id: string }>(
@@ -69,17 +74,23 @@ export async function POST(request: Request) {
         return Response.json({ error: { code: 'NOT_FOUND', message: 'Branch not found' } }, { status: 404 });
       }
 
-      const orderResult = await client.query<{ id: string; order_no: string | null }>(
+      const orderNo = await nextDocumentNumber(client, {
+        tenantId,
+        branchId: branch.id,
+        docType: 'order',
+        prefix: 'SO-',
+        table: 'sales_orders',
+        column: 'order_no',
+      });
+
+      const orderResult = await client.query<{ id: string }>(
         `insert into sales_orders (tenant_id, branch_id, warehouse_id, retailer_id, route_id, salesman_staff_id,
-             order_date, status, subtotal, total, credit_status, created_by, updated_by)
-         values ($1,$2,$3,$4,$5,$6,'draft','draft',$7,$7,'ok',$8,$8)
-         returning id, order_no`,
-        [tenantId, branch.id, body.warehouseId ?? null, body.retailerId, body.routeId ?? null, body.salesmanStaffId ?? null, subtotal, user.id],
+             order_date, status, subtotal, total, credit_status, order_no, created_by, updated_by)
+         values ($1,$2,$3,$4,$5,$6,$7,'draft',$8,$8,'ok',$9,$10,$10)
+         returning id`,
+        [tenantId, branch.id, body.warehouseId ?? null, body.retailerId, body.routeId ?? null, body.salesmanStaffId ?? null, body.orderDate, subtotal, orderNo, user.id],
       );
       const order = orderResult.rows[0];
-
-      const orderNo = order.order_no ?? `ORD-${String(new Date(body.orderDate).getFullYear()).slice(2)}-${String(order.id).slice(0, 8)}`;
-      await client.query('update sales_orders set order_no = $1 where id = $2', [orderNo, order.id]);
 
       for (const line of body.lines) {
         const productResult = await client.query<{ id: string; trade_price: number }>(
@@ -105,4 +116,44 @@ export async function POST(request: Request) {
     }
     return Response.json({ error: { code: 'INTERNAL_ERROR', message: e.message ?? 'Internal server error' } }, { status: 500 });
   }
+}
+
+export async function GET(request: Request) {
+  const { parseListQuery, paginated, searchParamsToObject, tenantApi } = await import('@/lib/api-helpers');
+  const q = parseListQuery(searchParamsToObject(request));
+  return tenantApi(async (client, { tenantId }) => {
+    const values: unknown[] = [tenantId];
+    const conditions = ['o.tenant_id = $1'];
+    if (q.search) {
+      values.push(`%${q.search}%`);
+      conditions.push(`(o.order_no ilike $${values.length} or r.name ilike $${values.length} or r.code ilike $${values.length})`);
+    }
+    const where = conditions.join(' and ');
+    const count = await client.query(
+      `select count(*)::int as total from sales_orders o left join retailers r on r.id = o.retailer_id where ${where}`,
+      values,
+    );
+    const rows = await client.query(
+      `select o.id, o.order_no, o.order_date, o.status, o.total::text, o.credit_status,
+              r.name as retailer_name, o.created_at
+       from sales_orders o left join retailers r on r.id = o.retailer_id
+       where ${where}
+       order by o.created_at desc, o.order_no desc
+       limit $${values.length + 1} offset $${values.length + 2}`,
+      [...values, q.pageSize, q.offset],
+    );
+    return paginated(
+      rows.rows.map((row: any) => ({
+        id: row.id,
+        orderNo: row.order_no,
+        orderDate: row.order_date,
+        retailerName: row.retailer_name ?? '—',
+        status: row.status,
+        creditStatus: row.credit_status ?? '—',
+        total: Number(row.total ?? 0),
+      })),
+      count.rows[0]?.total ?? 0,
+      q,
+    );
+  });
 }

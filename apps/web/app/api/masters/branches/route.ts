@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     searchParams.forEach((value, key) => { raw[key] = value; });
     const q = parseListQuery(raw);
 
-    return withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
+    return await withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
       const countResult = await client.query<{ total: number }>(
         'select count(*)::int as total from branches where tenant_id = $1 and deleted_at is null', [tenantId],
       );

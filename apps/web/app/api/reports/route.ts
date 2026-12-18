@@ -16,32 +16,40 @@ export async function GET() {
     }
 
     const result = await withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
-      const [sales, collections, retailers] = await Promise.all([
-        client.query<{ month: string; invoices: number; total: string }>(
-          `select date_trunc('month', invoice_date)::date as month, count(*)::int as invoices,
+      const [sales, collections, retailers, outstanding] = await Promise.all([
+        client.query<{ month: string; count: number; total: string }>(
+          `select to_char(date_trunc('month', invoice_date), 'YYYY-MM') as month, count(*)::int as count,
                   coalesce(sum(total), 0)::text as total
            from invoices where tenant_id = $1 and status = 'posted'
-             and invoice_date >= (current_date - interval '6 months')
+             and invoice_date >= (date_trunc('month', current_date) - interval '5 months')::date
            group by 1 order by 1`, [tenantId]),
-        client.query<{ month: string; receipts: number; total: string }>(
-          `select date_trunc('month', receipt_date)::date as month, count(*)::int as receipts,
+        client.query<{ month: string; count: number; total: string }>(
+          `select to_char(date_trunc('month', receipt_date), 'YYYY-MM') as month, count(*)::int as count,
                   coalesce(sum(amount), 0)::text as total
            from receipts where tenant_id = $1 and status = 'posted'
-             and receipt_date >= (current_date - interval '6 months')
+             and receipt_date >= (date_trunc('month', current_date) - interval '5 months')::date
            group by 1 order by 1`, [tenantId]),
         client.query<{ code: string; name: string; balance: string }>(
           `select r.code, r.name, coalesce(sum(i.balance), 0)::text as balance
            from retailers r
-           left join invoices i on i.retailer_id = r.id and i.status = 'posted'
+           join invoices i on i.retailer_id = r.id and i.status = 'posted'
            where r.tenant_id = $1 and r.deleted_at is null
            group by r.id, r.code, r.name
-           order by balance desc limit 10`, [tenantId]),
+           having coalesce(sum(i.balance), 0) > 0
+           order by coalesce(sum(i.balance), 0) desc
+           limit 10`, [tenantId]),
+        client.query<{ total: string; retailers: number }>(
+          `select coalesce(sum(balance), 0)::text as total, count(distinct retailer_id)::int as retailers
+           from invoices
+           where tenant_id = $1 and status = 'posted' and balance > 0`, [tenantId]),
       ]);
 
       return {
-        monthlySales: sales.rows.map((row) => ({ month: row.month, invoices: row.invoices, total: row.total })),
-        monthlyCollections: collections.rows.map((row) => ({ month: row.month, receipts: row.receipts, total: row.total })),
+        monthlySales: sales.rows.map((row) => ({ month: row.month, count: Number(row.count), total: row.total })),
+        monthlyCollections: collections.rows.map((row) => ({ month: row.month, count: Number(row.count), total: row.total })),
         topRetailers: retailers.rows.map((row) => ({ code: row.code, name: row.name, balance: row.balance })),
+        outstandingTotal: outstanding.rows[0]?.total ?? '0',
+        retailersWithBalance: outstanding.rows[0]?.retailers ?? 0,
       };
     });
 

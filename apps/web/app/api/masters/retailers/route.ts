@@ -4,13 +4,19 @@ import { query } from '@/lib/db';
 import { z } from 'zod';
 import { errors } from '@dms/shared';
 
+const emptyToNull = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
+const optionalText = z.preprocess(emptyToNull, z.string().trim().nullable().optional());
+const optionalEmail = z.preprocess(emptyToNull, z.string().trim().email().nullable().optional());
+const optionalUuid = z.preprocess(emptyToNull, z.string().uuid().nullable().optional());
+
 const retailerSchema = z.object({
   code: z.string().trim().min(1),
   name: z.string().trim().min(1),
-  ownerName: z.string().trim().optional().nullable(),
-  phone: z.string().trim().optional().nullable(),
-  email: z.string().email().optional().nullable(),
-  routeId: z.string().uuid().optional().nullable(),
+  ownerName: optionalText,
+  phone: optionalText,
+  email: optionalEmail,
+  routeId: optionalUuid,
   outletClass: z.enum(['A', 'B', 'C']).default('C'),
   creditLimit: z.coerce.number().nonnegative().default(0),
   creditDays: z.coerce.number().int().nonnegative().default(0),
@@ -25,6 +31,7 @@ function parseListQuery(raw: Record<string, unknown>) {
     pageSize,
     offset: (page - 1) * pageSize,
     search: typeof raw.search === 'string' && raw.search.trim() ? raw.search.trim() : undefined,
+    sort: raw.sort === 'recent' ? 'created_at desc, name asc' : 'name asc',
   };
 }
 
@@ -47,7 +54,7 @@ export async function GET(request: Request) {
     searchParams.forEach((value, key) => { raw[key] = value; });
     const q = parseListQuery(raw);
 
-    return withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
+    return await withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
       const conditions = ['tenant_id = $1', 'deleted_at is null'];
       const values: unknown[] = [tenantId];
       let idx = 1;
@@ -67,7 +74,7 @@ export async function GET(request: Request) {
         credit_days: number; status: string; balance: string;
       }>(
         `select id, code, name, owner_name, phone, email, route_id, outlet_class, credit_limit, credit_days, status, balance
-         from retailers where ${where} order by name asc limit $${values.length + 1} offset $${values.length + 2}`,
+         from retailers where ${where} order by ${q.sort} limit $${values.length + 1} offset $${values.length + 2}`,
         [...values, q.pageSize, q.offset],
       );
 
@@ -100,7 +107,7 @@ export async function POST(request: Request) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });
     }
 
-    return withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
+    return await withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
       const body = retailerSchema.parse(await request.json());
 
       const existing = await client.query<{ count: string }>(
@@ -121,28 +128,19 @@ export async function POST(request: Request) {
         }
       }
 
-      const branchResult = await client.query<{ id: string }>(
-        'select id from branches where tenant_id = $1 and deleted_at is null limit 1',
-        [tenantId],
-      );
-      const branch = branchResult.rows[0];
-      if (!branch) {
-        return Response.json({ error: { code: 'NOT_FOUND', message: 'Branch not found' } }, { status: 404 });
-      }
-
       const result = await client.query<{ id: string }>(
-        `insert into retailers (tenant_id, branch_id, code, name, owner_name, phone, email, route_id,
-             outlet_class, credit_limit, credit_days, status, created_by, updated_by)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12)
+        `insert into retailers (tenant_id, code, name, owner_name, phone, email, route_id,
+             outlet_class, credit_limit, credit_days, status, created_by)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
          returning id`,
         [
-          tenantId, branch.id, body.code, body.name, body.ownerName ?? null, body.phone ?? null,
+          tenantId, body.code, body.name, body.ownerName ?? null, body.phone ?? null,
           body.email ?? null, body.routeId ?? null, body.outletClass, body.creditLimit,
           body.creditDays, body.status, user.id,
         ],
       );
 
-      return Response.json({ data: { id: result.rows[0].id, code: body.code } });
+      return Response.json({ data: { id: result.rows[0].id, code: body.code } }, { status: 201 });
     });
   } catch (e: any) {
     if (e instanceof z.ZodError) {

@@ -1,46 +1,83 @@
-import { cookies } from 'next/headers';
-import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
+import { z } from 'zod';
+import { paginated, parseListQuery, searchParamsToObject, tenantApi } from '@/lib/api-helpers';
+import {
+  branchBelongsToTenant,
+  codeExists,
+  conflict,
+  mapStaffRow,
+  notFound,
+  optionalDate,
+  optionalEmail,
+  optionalText,
+  optionalUuid,
+  staffSelect,
+  validationError,
+} from '@/lib/master-server';
 
-function parseListQuery(raw: Record<string, unknown>) {
-  const page = Math.max(1, Number.parseInt(String(raw.page ?? '1'), 10) || 1);
-  const pageSize = Math.min(200, Math.max(1, Number.parseInt(String(raw.pageSize ?? '25'), 10) || 1));
-  return { page, pageSize, offset: (page - 1) * pageSize };
-}
+const staffSchema = z.object({
+  code: z.string().trim().min(1, 'Code is required'),
+  fullName: z.string().trim().min(1, 'Name is required'),
+  designation: optionalText,
+  roleType: z.enum([
+    'manager', 'supervisor', 'order_booker', 'van_salesman', 'delivery_man',
+    'recovery_officer', 'accountant', 'store_keeper', 'other',
+  ]).default('order_booker'),
+  phone: optionalText,
+  email: optionalEmail,
+  branchId: optionalUuid,
+  joinDate: optionalDate,
+  address: optionalText,
+  isActive: z.coerce.boolean().default(true),
+});
 
 export async function GET(request: Request) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!token) {
-    return Response.json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } }, { status: 401 });
-  }
-
-  try {
-    const { user } = await authenticateToken(token);
-    const tenantId = user.tenantId;
-    if (!tenantId) {
-      return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });
+  return tenantApi(async (client, { tenantId }) => {
+    const q = parseListQuery(searchParamsToObject(request));
+    const values: unknown[] = [tenantId];
+    const conditions = ['tenant_id = $1', 'deleted_at is null'];
+    if (q.search) {
+      values.push(`%${q.search}%`);
+      conditions.push(`(code ilike $${values.length} or full_name ilike $${values.length})`);
     }
+    const where = conditions.join(' and ');
+    const count = await client.query<{ total: number }>(
+      `select count(*)::int as total from staff where ${where}`,
+      values,
+    );
+    const rows = await client.query(
+      `${staffSelect} where ${where} order by full_name asc limit $${values.length + 1} offset $${values.length + 2}`,
+      [...values, q.pageSize, q.offset],
+    );
+    return paginated(rows.rows.map(mapStaffRow), count.rows[0]?.total ?? 0, q);
+  });
+}
 
-    const { searchParams } = new URL(request.url);
-    const raw: Record<string, unknown> = {};
-    searchParams.forEach((value, key) => { raw[key] = value; });
-    const q = parseListQuery(raw);
-
-    return withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
-      const countResult = await client.query<{ total: number }>(
-        'select count(*)::int as total from staff where tenant_id = $1 and deleted_at is null', [tenantId],
+export async function POST(request: Request) {
+  return tenantApi(async (client, { tenantId, userId }) => {
+    try {
+      const body = staffSchema.parse(await request.json());
+      if (await codeExists(client, 'staff', tenantId, body.code)) {
+        return conflict('A staff member with this code already exists');
+      }
+      if (body.branchId && !(await branchBelongsToTenant(client, body.branchId, tenantId))) {
+        return notFound('Branch not found');
+      }
+      const result = await client.query<{ id: string }>(
+        `insert into staff (tenant_id, code, full_name, designation, role_type, phone, email,
+             branch_id, join_date, address, is_active, created_by)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+         returning id`,
+        [
+          tenantId, body.code, body.fullName, body.designation ?? null, body.roleType,
+          body.phone ?? null, body.email ?? null, body.branchId ?? null, body.joinDate ?? null,
+          body.address ?? null, body.isActive, userId,
+        ],
       );
-      const rows = await client.query(
-        'select id, code, full_name, role_type, is_active from staff where tenant_id = $1 and deleted_at is null order by full_name asc limit $2 offset $3',
-        [tenantId, q.pageSize, q.offset],
-      );
-
-      return Response.json({
-        data: rows.rows.map((row: any) => ({ id: row.id, code: row.code, fullName: row.full_name, roleType: row.role_type, isActive: row.is_active })),
-        meta: { page: q.page, pageSize: q.pageSize, total: countResult.rows[0]?.total ?? 0 },
-      });
-    });
-  } catch {
-    return Response.json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } }, { status: 500 });
-  }
+      return Response.json({ data: { id: result.rows[0].id, code: body.code } }, { status: 201 });
+    } catch (e) {
+      const res = validationError(e);
+      if (res) return res;
+      throw e;
+    }
+  });
 }

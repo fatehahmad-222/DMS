@@ -117,6 +117,7 @@ export default async function DashboardPage() {
     { label: t('dashboard.newOrder'), href: '/sales/orders/new', icon: ClipboardList },
     { label: t('dashboard.recordCollection'), href: '/sales/collections/new', icon: Wallet },
     { label: t('dashboard.addRetailer'), href: '/masters/retailers/new', icon: Store },
+    { label: t('dashboard.addProduct'), href: '/inventory/products/new', icon: Package },
     { label: t('dashboard.viewReports'), href: '/reports', icon: BarChart3 },
   ];
 

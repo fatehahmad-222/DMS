@@ -37,7 +37,6 @@ interface LookupData {
   products: Array<LookupItem & { tradePrice: number }>;
   branches: LookupItem[];
   warehouses: LookupItem[];
-  routes: LookupItem[];
   staff: LookupItem[];
 }
 
@@ -53,7 +52,6 @@ const formSchema = z.object({
   retailerId: z.string().min(1, 'Select a retailer'),
   branchId: z.string().min(1, 'Select a branch'),
   warehouseId: z.string().optional().nullable(),
-  routeId: z.string().optional().nullable(),
   salesmanStaffId: z.string().optional().nullable(),
   orderDate: z.coerce.date(),
   lines: z.array(lineSchema).min(1, 'Add at least one line'),
@@ -75,7 +73,6 @@ export default function NewOrderPage() {
     products: [],
     branches: [],
     warehouses: [],
-    routes: [],
     staff: [],
   });
   const [loading, setLoading] = useState(true);
@@ -94,7 +91,6 @@ export default function NewOrderPage() {
       retailerId: '',
       branchId: '',
       warehouseId: '',
-      routeId: '',
       salesmanStaffId: '',
       orderDate: new Date().toISOString().slice(0, 10) as any,
       lines: [{ productId: '', qty: 1, unitPrice: 0, discountPct: 0, taxRate: 0 }] as any,
@@ -107,14 +103,13 @@ export default function NewOrderPage() {
   useEffect(() => {
     (async () => {
       try {
-        const [r, p, b, w, rt, s] = await Promise.all([
+        const [r, p, b, w, s] = await Promise.all([
           fetchApi<LookupItem[]>(`/api/masters/retailers?pageSize=200`),
           fetchApi<Array<LookupItem & { tradePrice: number }>>(
             `/api/masters/products?pageSize=200`,
           ),
           fetchApi<LookupItem[]>(`/api/masters/branches?pageSize=50`),
           fetchApi<LookupItem[]>(`/api/masters/warehouses?pageSize=50`),
-          fetchApi<LookupItem[]>(`/api/masters/routes?pageSize=50`),
           fetchApi<LookupItem[]>(`/api/masters/staff?pageSize=100`),
         ]);
         setLookup({
@@ -122,7 +117,6 @@ export default function NewOrderPage() {
           products: p ?? [],
           branches: b ?? [],
           warehouses: w ?? [],
-          routes: rt ?? [],
           staff: s ?? [],
         });
       } finally {
@@ -144,9 +138,15 @@ export default function NewOrderPage() {
 
   const onSubmit = async (values: any) => {
     try {
+      const payload = {
+        ...values,
+        warehouseId: values.warehouseId || null,
+        salesmanStaffId: values.salesmanStaffId || null,
+        notes: values.notes?.trim() || null,
+      };
       await apiFetch('/api/sales/orders', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify(payload),
       });
       toast.success('Order created');
       router.push('/sales/orders');
@@ -243,12 +243,13 @@ export default function NewOrderPage() {
                 <TableRow key={index}>
                   <TableCell className="max-w-[16rem]">
                     <Select
-                      onValueChange={(v: string) => {
-                        setValue(`lines.${index}.productId`, v);
-                        const p = lookup.products.find((p) => p.id === v);
-                        if (p) setValue(`lines.${index}.unitPrice`, p.tradePrice);
-                      }}
                       {...(register(`lines.${index}.productId`) as any)}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setValue(`lines.${index}.productId`, value);
+                        const product = lookup.products.find((item) => item.id === value);
+                        if (product) setValue(`lines.${index}.unitPrice`, product.tradePrice);
+                      }}
                     >
                       <option value="" key="placeholder">
                         Select product

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -19,42 +18,24 @@ import {
 import { Save } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
-interface LookupItem {
-  id: string;
-  name: string;
-  code: string;
-}
-
-interface LookupData {
-  branches: LookupItem[];
-  routes: LookupItem[];
-}
-
 const formSchema = z.object({
   code: z.string().trim().min(1, 'Code is required'),
   name: z.string().trim().min(1, 'Name is required'),
   ownerName: z.string().trim().optional().nullable(),
   phone: z.string().trim().optional().nullable(),
-  email: z.string().email('Invalid email').optional().nullable(),
-  routeId: z.string().optional().nullable(),
+  email: z
+    .union([z.string().trim().email('Invalid email'), z.literal('')])
+    .optional()
+    .nullable(),
   outletClass: z.enum(['A', 'B', 'C']),
-  creditLimit: z.coerce.number().nonnegative(),
-  creditDays: z.coerce.number().int().nonnegative(),
+  creditLimit: z.number().nonnegative(),
+  creditDays: z.number().int().nonnegative(),
   status: z.enum(['pending', 'active', 'blocked']),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-async function fetchApi<T>(path: string): Promise<T | null> {
-  const res = await fetch(path, { credentials: 'same-origin', cache: 'no-store' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const body = await res.json();
-  return (body as { data?: T }).data ?? null;
-}
-
 export default function NewRetailerPage() {
-  const [lookup, setLookup] = useState<LookupData>({ branches: [], routes: [] });
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   const {
@@ -70,7 +51,6 @@ export default function NewRetailerPage() {
       ownerName: '',
       phone: '',
       email: '',
-      routeId: '',
       outletClass: 'C',
       creditLimit: 0,
       creditDays: 0,
@@ -78,33 +58,27 @@ export default function NewRetailerPage() {
     },
   });
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [rt] = await Promise.all([
-          fetchApi<LookupItem[]>(`/api/masters/routes?pageSize=50`),
-        ]);
-        setLookup({ branches: [], routes: rt ?? [] });
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
   const onSubmit = async (values: any) => {
     try {
+      const payload = {
+        ...values,
+        ownerName: values.ownerName?.trim() || null,
+        phone: values.phone?.trim() || null,
+        email: values.email?.trim() || null,
+        creditLimit: Number(values.creditLimit) || 0,
+        creditDays: Number(values.creditDays) || 0,
+      };
       await apiFetch('/api/masters/retailers', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify(payload),
       });
       toast.success('Retailer created');
       router.push('/masters/retailers');
+      router.refresh();
     } catch (e: any) {
       toast.error(e?.message ?? 'Failed to create retailer');
     }
   };
-
-  if (loading) return <div className="py-20 text-center">Loading…</div>;
 
   return (
     <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-6">
@@ -144,25 +118,8 @@ export default function NewRetailerPage() {
             {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
           </div>
           <div>
-            <Label htmlFor="routeId">Route</Label>
-            <Select {...(register('routeId') as any)} id="routeId">
-              <option value="" key="placeholder">
-                Select route
-              </option>
-              {lookup.routes.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.code} — {r.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
             <Label htmlFor="outletClass">Outlet class</Label>
-            <Select
-              onValueChange={(v: string) => setValue('outletClass', v as any)}
-              defaultValue="C"
-              {...(register('outletClass') as any)}
-            >
+            <Select defaultValue="C" {...(register('outletClass') as any)}>
               <option value="A">A</option>
               <option value="B">B</option>
               <option value="C">C</option>
@@ -174,7 +131,7 @@ export default function NewRetailerPage() {
               id="creditLimit"
               type="number"
               step="0.0001"
-              {...(register('creditLimit', { valueAsNumber: true }) as any)}
+              {...(register('creditLimit', { setValueAs: (v: string) => (v === '' ? 0 : Number(v)) }) as any)}
             />
           </div>
           <div>
@@ -183,16 +140,12 @@ export default function NewRetailerPage() {
               id="creditDays"
               type="number"
               step="1"
-              {...(register('creditDays', { valueAsNumber: true }) as any)}
+              {...(register('creditDays', { setValueAs: (v: string) => (v === '' ? 0 : Number(v)) }) as any)}
             />
           </div>
           <div>
             <Label htmlFor="status">Status</Label>
-            <Select
-              onValueChange={(v: string) => setValue('status', v as any)}
-              defaultValue="active"
-              {...(register('status') as any)}
-            >
+            <Select defaultValue="active" {...(register('status') as any)}>
               <option value="active">Active</option>
               <option value="pending">Pending</option>
               <option value="blocked">Blocked</option>

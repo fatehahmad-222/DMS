@@ -29,14 +29,12 @@ interface LookupItem {
 interface LookupData {
   retailers: LookupItem[];
   branches: LookupItem[];
-  routes: LookupItem[];
   staff: LookupItem[];
 }
 
 const formSchema = z.object({
   retailerId: z.string().min(1, 'Select a retailer'),
   branchId: z.string().min(1, 'Select a branch'),
-  routeId: z.string().optional().nullable(),
   salesmanStaffId: z.string().optional().nullable(),
   receiptDate: z.coerce.date(),
   amount: z.coerce.number().positive('Amount must be > 0'),
@@ -58,7 +56,6 @@ export default function NewCollectionPage() {
   const [lookup, setLookup] = useState<LookupData>({
     retailers: [],
     branches: [],
-    routes: [],
     staff: [],
   });
   const [loading, setLoading] = useState(true);
@@ -75,7 +72,6 @@ export default function NewCollectionPage() {
     defaultValues: {
       retailerId: '',
       branchId: '',
-      routeId: '',
       salesmanStaffId: '',
       receiptDate: new Date().toISOString().slice(0, 10) as any,
       amount: 0,
@@ -88,16 +84,14 @@ export default function NewCollectionPage() {
   useEffect(() => {
     (async () => {
       try {
-        const [r, b, rt, s] = await Promise.all([
+        const [r, b, s] = await Promise.all([
           fetchApi<LookupItem[]>(`/api/masters/retailers?pageSize=200`),
           fetchApi<LookupItem[]>(`/api/masters/branches?pageSize=50`),
-          fetchApi<LookupItem[]>(`/api/masters/routes?pageSize=50`),
           fetchApi<LookupItem[]>(`/api/masters/staff?pageSize=100`),
         ]);
         setLookup({
           retailers: r ?? [],
           branches: b ?? [],
-          routes: rt ?? [],
           staff: s ?? [],
         });
       } finally {
@@ -108,9 +102,15 @@ export default function NewCollectionPage() {
 
   const onSubmit = async (values: any) => {
     try {
+      const payload = {
+        ...values,
+        salesmanStaffId: values.salesmanStaffId || null,
+        referenceNo: values.referenceNo?.trim() || null,
+        notes: values.notes?.trim() || null,
+      };
       await apiFetch('/api/sales/collections', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify(payload),
       });
       toast.success('Collection recorded');
       router.push('/sales/collections');
@@ -182,11 +182,7 @@ export default function NewCollectionPage() {
           </div>
           <div>
             <Label htmlFor="paymentMethod">Payment method</Label>
-            <Select
-              onValueChange={(v: string) => setValue('paymentMethod', v as any)}
-              defaultValue="cash"
-              {...(register('paymentMethod') as any)}
-            >
+            <Select defaultValue="cash" {...(register('paymentMethod') as any)}>
               <option value="cash">Cash</option>
               <option value="cheque">Cheque</option>
               <option value="bank">Bank transfer</option>

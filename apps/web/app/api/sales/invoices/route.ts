@@ -1,8 +1,13 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
 import { z } from 'zod';
-import { randomUUID } from 'node:crypto';
-import { SignJWT } from 'jose';
+import { nextDocumentNumber } from '@/lib/doc-number';
+
+const emptyToNull = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
+const optionalUuid = z.preprocess(emptyToNull, z.string().uuid().nullable().optional());
+const optionalDate = z.preprocess(emptyToNull, z.coerce.date().nullable().optional());
+const optionalText = z.preprocess(emptyToNull, z.string().nullable().optional());
 
 const lineSchema = z.object({
   productId: z.string().uuid(),
@@ -16,13 +21,13 @@ const invoiceBodySchema = z.object({
   retailerId: z.string().uuid(),
   branchId: z.string().uuid(),
   warehouseId: z.string().uuid(),
-  routeId: z.string().uuid().optional().nullable(),
-  salesmanStaffId: z.string().uuid().optional().nullable(),
-  priceListId: z.string().uuid().optional().nullable(),
+  routeId: optionalUuid,
+  salesmanStaffId: optionalUuid,
+  priceListId: optionalUuid,
   invoiceDate: z.coerce.date(),
-  dueDate: z.coerce.date().optional().nullable(),
+  dueDate: optionalDate,
   lines: z.array(lineSchema).min(1),
-  notes: z.string().optional().nullable(),
+  notes: optionalText,
 });
 
 export async function POST(request: Request) {
@@ -93,23 +98,29 @@ export async function POST(request: Request) {
         return Response.json({ error: { code: 'NOT_FOUND', message: 'Warehouse not found' } }, { status: 404 });
       }
 
-      const invoiceResult = await client.query<{ id: string; invoice_no: string | null }>(
+      const invoiceNo = await nextDocumentNumber(client, {
+        tenantId,
+        branchId: branch.id,
+        docType: 'invoice',
+        prefix: 'INV-',
+        table: 'invoices',
+        column: 'invoice_no',
+      });
+
+      const invoiceResult = await client.query<{ id: string }>(
         `insert into invoices (tenant_id, branch_id, warehouse_id, retailer_id, route_id, salesman_staff_id,
              price_list_id, invoice_date, due_date, status, delivery_status, source, subtotal, discount_amount,
              scheme_discount, tax_amount, freight_amount, total, paid_amount, credit_note_amount, balance,
-             notes, created_by, updated_by)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft','pending','office',$10,$11,$12,$13,0,$14,0,0,$14,$15,$16)
-         returning id, invoice_no`,
+             notes, invoice_no, created_by, updated_by)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft','pending','office',$10,0,0,$11,0,$12,0,0,$12,$13,$14,$15,$15)
+         returning id`,
         [
           tenantId, branch.id, warehouse.id, body.retailerId, body.routeId ?? null, body.salesmanStaffId ?? null,
-          body.priceListId ?? null, body.invoiceDate, body.dueDate ?? null, subtotal, 0, 0, taxAmount,
-          total, body.notes ?? null, user.id, user.id,
+          body.priceListId ?? null, body.invoiceDate, body.dueDate ?? null, subtotal, taxAmount,
+          total, body.notes ?? null, invoiceNo, user.id,
         ],
       );
       const invoice = invoiceResult.rows[0];
-
-      const invoiceNo = invoice.invoice_no ?? `INV-${String(new Date(body.invoiceDate).getFullYear()).slice(2)}-${String(invoice.id).slice(0, 8)}`;
-      await client.query('update invoices set invoice_no = $1 where id = $2', [invoiceNo, invoice.id]);
 
       for (const line of lines) {
         await client.query(
@@ -128,4 +139,47 @@ export async function POST(request: Request) {
     }
     return Response.json({ error: { code: 'INTERNAL_ERROR', message: e.message ?? 'Internal server error' } }, { status: 500 });
   }
+}
+
+export async function GET(request: Request) {
+  const { parseListQuery, paginated, searchParamsToObject, tenantApi } = await import('@/lib/api-helpers');
+  const q = parseListQuery(searchParamsToObject(request));
+  return tenantApi(async (client, { tenantId }) => {
+    const values: unknown[] = [tenantId];
+    const conditions = ['i.tenant_id = $1'];
+    if (q.search) {
+      values.push(`%${q.search}%`);
+      conditions.push(`(i.invoice_no ilike $${values.length} or r.name ilike $${values.length} or r.code ilike $${values.length})`);
+    }
+    const where = conditions.join(' and ');
+    const count = await client.query(
+      `select count(*)::int as total from invoices i left join retailers r on r.id = i.retailer_id where ${where}`,
+      values,
+    );
+    const rows = await client.query(
+      `select i.id, i.invoice_no, i.invoice_date, i.due_date, i.status, i.delivery_status,
+              i.total::text, i.paid_amount::text, i.balance::text, r.name as retailer_name
+       from invoices i left join retailers r on r.id = i.retailer_id
+       where ${where}
+       order by i.invoice_date desc, i.invoice_no desc
+       limit $${values.length + 1} offset $${values.length + 2}`,
+      [...values, q.pageSize, q.offset],
+    );
+    return paginated(
+      rows.rows.map((row: any) => ({
+        id: row.id,
+        invoiceNo: row.invoice_no,
+        invoiceDate: row.invoice_date,
+        dueDate: row.due_date,
+        retailerName: row.retailer_name ?? '—',
+        status: row.status,
+        deliveryStatus: row.delivery_status ?? '—',
+        total: Number(row.total ?? 0),
+        paidAmount: Number(row.paid_amount ?? 0),
+        balance: Number(row.balance ?? 0),
+      })),
+      count.rows[0]?.total ?? 0,
+      q,
+    );
+  });
 }

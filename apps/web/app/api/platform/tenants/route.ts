@@ -54,7 +54,7 @@ export async function GET(request: Request) {
     }
     const where = conditions.join(' and ');
 
-    return withTenantClient({ tenantId: null, platformAdmin: true }, async (client) => {
+    return await withTenantClient({ tenantId: null, platformAdmin: true }, async (client) => {
       const countResult = await client.query<{ total: number }>(
         `select count(*)::int as total from tenants t where ${where}`, values,
       );
@@ -259,7 +259,7 @@ export async function PATCH(request: Request) {
       return Response.json({ error: { code: 'NOT_FOUND', message: 'Tenant not found' } }, { status: 404 });
     }
 
-    return withTenantClient({ tenantId: null, platformAdmin: true }, async (client) => {
+    return await withTenantClient({ tenantId: null, platformAdmin: true }, async (client) => {
       const body = statusSchema.parse(await request.json());
 
       const current = await client.query<{ status: string; name: string }>(

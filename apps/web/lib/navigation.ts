@@ -17,7 +17,6 @@ import {
   Package,
   PackageCheck,
   Percent,
-  Route,
   ScrollText,
   ShieldCheck,
   ShoppingCart,
@@ -96,7 +95,6 @@ const tenantGroups: NavGroup[] = [
     items: [
       { href: '/masters/companies', labelKey: 'nav.companies', icon: Building2, permission: 'company:view' },
       { href: '/masters/retailers', labelKey: 'nav.retailers', icon: Store, permission: 'retailer:view' },
-      { href: '/masters/routes', labelKey: 'nav.routes', icon: Route, permission: 'route:view' },
       { href: '/masters/staff', labelKey: 'nav.staff', icon: Users, permission: 'staff:view' },
       { href: '/masters/price-lists', labelKey: 'nav.priceLists', icon: Tags, permission: 'product:view' },
     ],
@@ -143,7 +141,12 @@ const retailerGroups: NavGroup[] = [
 export function buildNavigation(user: AuthUser): NavGroup[] {
   if (user.isPlatformAdmin) return platformGroups;
 
-  const isRetailer = user.permissions.includes('portal:order');
+  // Portal users are linked to a retailer or hold only the retailer role.
+  // Checking `portal:order` alone misclassified the owner, who has every
+  // permission, into the retailer portal menu.
+  const isRetailer =
+    Boolean(user.retailerId) ||
+    (user.roles.length > 0 && user.roles.every((role) => role.code === 'retailer'));
   const groups = isRetailer ? retailerGroups : tenantGroups;
 
   return groups
