@@ -21,6 +21,9 @@ export default function PurchaseInvoicesPage() {
       endpoint="/api/lists/purchase-invoices"
       columns={columns}
       searchPlaceholder="Search invoice no or supplier"
+      addHref="/purchases/invoices/new"
+      addLabel="Add purchase invoice"
+      rowHref={(row) => (row.id ? `/purchases/invoices/${row.id}` : null)}
     />
   );
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { tenantApi } from '@/lib/api-helpers';
+import { denyPermission, tenantApi } from '@/lib/api-helpers';
 import { dateOnly, notFound, optionalText, requiredDate, validationError } from '@/lib/master-server';
 
 const targetSchema = z.object({
@@ -36,7 +36,9 @@ function mapRow(row: any) {
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'target:view');
+    if (denied) return denied;
     const result = await client.query(
       `${selectColumns} where id = $1 and tenant_id = $2 limit 1`,
       [id, tenantId],
@@ -48,7 +50,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, 'target:manage');
+    if (denied) return denied;
     try {
       const body = targetSchema.parse(await request.json());
       const result = await client.query(
@@ -74,7 +78,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'target:manage');
+    if (denied) return denied;
     const result = await client.query(
       'delete from targets where id = $1 and tenant_id = $2 returning id',
       [id, tenantId],

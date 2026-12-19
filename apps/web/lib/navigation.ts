@@ -24,6 +24,7 @@ import {
   Store,
   Tags,
   Target,
+  Truck,
   Undo2,
   Users,
   Wallet,
@@ -95,6 +96,7 @@ const tenantGroups: NavGroup[] = [
     items: [
       { href: '/masters/companies', labelKey: 'nav.companies', icon: Building2, permission: 'company:view' },
       { href: '/masters/retailers', labelKey: 'nav.retailers', icon: Store, permission: 'retailer:view' },
+      { href: '/masters/suppliers', labelKey: 'nav.suppliers', icon: Truck, permission: 'supplier:view' },
       { href: '/masters/staff', labelKey: 'nav.staff', icon: Users, permission: 'staff:view' },
       { href: '/masters/price-lists', labelKey: 'nav.priceLists', icon: Tags, permission: 'product:view' },
     ],

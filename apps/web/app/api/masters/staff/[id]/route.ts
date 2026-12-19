@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { tenantApi } from '@/lib/api-helpers';
+import { denyPermission, tenantApi } from '@/lib/api-helpers';
 import {
   branchBelongsToTenant,
   codeExists,
@@ -32,7 +32,9 @@ const staffSchema = z.object({
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'staff:view');
+    if (denied) return denied;
     const result = await client.query(
       `${staffSelect} where id = $1 and tenant_id = $2 and deleted_at is null limit 1`,
       [id, tenantId],
@@ -44,7 +46,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, 'staff:manage');
+    if (denied) return denied;
     try {
       const body = staffSchema.parse(await request.json());
       if (await codeExists(client, 'staff', tenantId, body.code, id)) {
@@ -78,7 +82,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, 'staff:manage');
+    if (denied) return denied;
     const result = await client.query(
       `update staff set deleted_at = now(), updated_by = $3, updated_at = now()
        where id = $1 and tenant_id = $2 and deleted_at is null returning id`,

@@ -49,7 +49,7 @@ export function notFound(message: string): Response {
 
 export async function codeExists(
   client: PoolClient,
-  table: 'companies' | 'staff' | 'warehouses' | 'price_lists' | 'schemes',
+  table: 'companies' | 'suppliers' | 'staff' | 'warehouses' | 'price_lists' | 'schemes',
   tenantId: string,
   code: string,
   excludeId?: string,

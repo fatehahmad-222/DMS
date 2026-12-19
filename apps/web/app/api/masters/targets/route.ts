@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { paginated, parseListQuery, searchParamsToObject, tenantApi } from '@/lib/api-helpers';
+import { denyPermission, paginated, parseListQuery, searchParamsToObject, tenantApi } from '@/lib/api-helpers';
 import { dateOnly, optionalText, requiredDate, validationError } from '@/lib/master-server';
 
 const targetSchema = z.object({
@@ -35,7 +35,9 @@ function mapRow(row: any) {
 }
 
 export async function GET(request: Request) {
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'target:view');
+    if (denied) return denied;
     const q = parseListQuery(searchParamsToObject(request));
     const values: unknown[] = [tenantId];
     const conditions = ['tenant_id = $1'];
@@ -57,7 +59,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, 'target:manage');
+    if (denied) return denied;
     try {
       const body = targetSchema.parse(await request.json());
       const result = await client.query<{ id: string }>(

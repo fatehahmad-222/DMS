@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { tenantApi } from '@/lib/api-helpers';
+import { denyPermission, tenantApi } from '@/lib/api-helpers';
 
 export async function GET(
   _request: Request,
@@ -10,7 +10,9 @@ export async function GET(
     return Response.json({ error: { code: 'NOT_FOUND', message: 'Invoice not found' } }, { status: 404 });
   }
 
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'sale:view');
+    if (denied) return denied;
     const invoiceResult = await client.query(
       `select i.id, i.invoice_no, i.invoice_date, i.due_date, i.status, i.delivery_status,
               i.subtotal::text, i.discount_amount::text, i.scheme_discount::text, i.tax_amount::text,

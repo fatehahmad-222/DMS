@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { tenantApi } from '@/lib/api-helpers';
+import { denyPermission, tenantApi } from '@/lib/api-helpers';
 import {
   codeExists,
   companyBelongsToTenant,
@@ -61,7 +61,9 @@ function mapSchemeRow(row: any) {
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'scheme:view');
+    if (denied) return denied;
     const result = await client.query(
       `${schemeSelect} where s.id = $1 and s.tenant_id = $2 limit 1`,
       [id, tenantId],
@@ -73,7 +75,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, 'scheme:manage');
+    if (denied) return denied;
     try {
       const body = schemeSchema.parse(await request.json());
       if (await codeExists(client, 'schemes', tenantId, body.code, id)) {

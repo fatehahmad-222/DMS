@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { tenantApi } from '@/lib/api-helpers';
+import { denyPermission, tenantApi } from '@/lib/api-helpers';
 
 const emptyToNull = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? null : value;
@@ -39,7 +39,9 @@ function mapRow(row: any) {
 }
 
 export async function GET() {
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'settings:view');
+    if (denied) return denied;
     const result = await client.query(
       `select code, name, legal_name, ntn, strn, email, phone, address, city, country, currency, timezone, status
        from tenants where id = $1 and deleted_at is null limit 1`,
@@ -53,7 +55,9 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'settings:manage');
+    if (denied) return denied;
     try {
       const body = organizationSchema.parse(await request.json());
       const result = await client.query(

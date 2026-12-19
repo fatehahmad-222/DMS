@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
-import { paginated, parseListQuery, searchParamsToObject, tenantApi } from '@/lib/api-helpers';
+import { denyPermission, paginated, parseListQuery, searchParamsToObject, tenantApi } from '@/lib/api-helpers';
 import {
   companyBelongsToTenant,
   conflict,
@@ -62,7 +62,9 @@ async function versionExists(
 }
 
 export async function GET(request: Request) {
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'product:view');
+    if (denied) return denied;
     const q = parseListQuery(searchParamsToObject(request));
     const values: unknown[] = [tenantId];
     const conditions = ['tenant_id = $1', 'deleted_at is null'];
@@ -84,7 +86,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, ['product:manage', 'scheme:manage']);
+    if (denied) return denied;
     try {
       const body = priceListSchema.parse(await request.json());
       if (await versionExists(client, tenantId, body.code, body.version)) {

@@ -1,6 +1,16 @@
 import { cookies } from 'next/headers';
 import type { PoolClient } from 'pg';
+import { canAny } from '@dms/shared';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
+
+export function forbidden(message = 'You do not have permission to do this'): Response {
+  return Response.json({ error: { code: 'FORBIDDEN', message } }, { status: 403 });
+}
+
+export function denyPermission(granted: string[], required: string | string[]): Response | null {
+  const list = Array.isArray(required) ? required : [required];
+  return canAny(granted, list) ? null : forbidden();
+}
 
 export interface ListQuery {
   page: number;
@@ -40,6 +50,7 @@ export interface TenantContext {
   userId: string;
   tenantId: string;
   isPlatformAdmin: boolean;
+  permissions: string[];
 }
 
 export async function tenantApi(
@@ -58,7 +69,12 @@ export async function tenantApi(
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });
     }
     return await withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
-      return handler(client, { userId: user.id, tenantId, isPlatformAdmin: user.isPlatformAdmin });
+      return handler(client, {
+        userId: user.id,
+        tenantId,
+        isPlatformAdmin: user.isPlatformAdmin,
+        permissions: user.permissions,
+      });
     });
   } catch (e) {
     console.error('[api] request failed', e);

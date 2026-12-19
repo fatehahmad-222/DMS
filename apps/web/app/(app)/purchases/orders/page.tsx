@@ -20,6 +20,9 @@ export default function PurchaseOrdersPage() {
       endpoint="/api/lists/purchase-orders"
       columns={columns}
       searchPlaceholder="Search PO no, company or supplier"
+      addHref="/purchases/orders/new"
+      addLabel="Add purchase order"
+      rowHref={(row) => (row.id ? `/purchases/orders/${row.id}` : null)}
     />
   );
 }

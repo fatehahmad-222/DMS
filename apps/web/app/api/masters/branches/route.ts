@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
+import { denyPermission } from '@/lib/api-helpers';
 
 function parseListQuery(raw: Record<string, unknown>) {
   const page = Math.max(1, Number.parseInt(String(raw.page ?? '1'), 10) || 1);
@@ -16,6 +17,8 @@ export async function GET(request: Request) {
 
   try {
     const { user } = await authenticateToken(token);
+    const denied = denyPermission(user.permissions, ['company:view', 'settings:view']);
+    if (denied) return denied;
     const tenantId = user.tenantId;
     if (!tenantId) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });

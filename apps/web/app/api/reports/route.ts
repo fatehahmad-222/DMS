@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
+import { denyPermission } from '@/lib/api-helpers';
 
 export async function GET() {
   const cookieStore = await cookies();
@@ -10,6 +11,8 @@ export async function GET() {
 
   try {
     const { user } = await authenticateToken(token);
+    const denied = denyPermission(user.permissions, 'report:view');
+    if (denied) return denied;
     const tenantId = user.tenantId;
     if (!tenantId) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });

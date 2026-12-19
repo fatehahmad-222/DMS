@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
-import { tenantApi } from '@/lib/api-helpers';
+import { denyPermission, tenantApi } from '@/lib/api-helpers';
 import {
   companyBelongsToTenant,
   conflict,
@@ -63,7 +63,9 @@ async function versionExists(
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'product:view');
+    if (denied) return denied;
     const result = await client.query(
       `${selectColumns} where id = $1 and tenant_id = $2 and deleted_at is null limit 1`,
       [id, tenantId],
@@ -75,7 +77,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, ['product:manage', 'scheme:manage']);
+    if (denied) return denied;
     try {
       const body = priceListSchema.parse(await request.json());
       if (await versionExists(client, tenantId, body.code, body.version, id)) {
@@ -113,7 +117,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, ['product:manage', 'scheme:manage']);
+    if (denied) return denied;
     const result = await client.query(
       `update price_lists set deleted_at = now(), updated_by = $3, updated_at = now()
        where id = $1 and tenant_id = $2 and deleted_at is null returning id`,

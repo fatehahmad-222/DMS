@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { paginated, parseListQuery, searchParamsToObject, tenantApi } from '@/lib/api-helpers';
+import { denyPermission, paginated, parseListQuery, searchParamsToObject, tenantApi } from '@/lib/api-helpers';
 import {
   codeExists,
   companyBelongsToTenant,
@@ -61,7 +61,9 @@ function mapSchemeRow(row: any) {
 }
 
 export async function GET(request: Request) {
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'scheme:view');
+    if (denied) return denied;
     const q = parseListQuery(searchParamsToObject(request));
     const values: unknown[] = [tenantId];
     const conditions = ['s.tenant_id = $1'];
@@ -83,7 +85,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  return tenantApi(async (client, { tenantId, userId }) => {
+  return tenantApi(async (client, { tenantId, userId, permissions }) => {
+    const denied = denyPermission(permissions, 'scheme:manage');
+    if (denied) return denied;
     try {
       const body = schemeSchema.parse(await request.json());
       if (await codeExists(client, 'schemes', tenantId, body.code)) {

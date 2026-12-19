@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
-import { parseListQuery, searchParamsToObject } from '@/lib/api-helpers';
+import { denyPermission, parseListQuery, searchParamsToObject } from '@/lib/api-helpers';
 
 interface ResourceConfig {
   scope: 'tenant' | 'platform' | 'retailer';
@@ -177,6 +177,19 @@ const resources: Record<string, ResourceConfig> = {
       balance: Number(row.balance ?? 0), status: row.status,
     }),
   },
+  suppliers: {
+    scope: 'tenant',
+    select: 'su.id, su.code, su.name, su.contact_person, su.phone, su.payment_terms_days, su.balance::text, su.status',
+    from: 'suppliers su',
+    baseWhere: 'su.deleted_at is null',
+    search: ['su.code', 'su.name', 'su.contact_person', 'su.phone'],
+    order: 'su.name asc',
+    map: (row) => ({
+      id: row.id, code: row.code, name: row.name, contactPerson: row.contact_person ?? '—',
+      phone: row.phone ?? '—', paymentTermsDays: row.payment_terms_days ?? 0,
+      balance: Number(row.balance ?? 0), status: row.status,
+    }),
+  },
   staff: {
     scope: 'tenant',
     select: 'st.id, st.code, st.full_name, st.designation, st.role_type, st.phone, st.email, st.is_active',
@@ -307,6 +320,33 @@ const retailerColumn: Record<string, string> = {
   'portal-orders': 'o.retailer_id',
 };
 
+const resourcePermissions: Record<string, string> = {
+  'sales-returns': 'sale:view',
+  schemes: 'scheme:view',
+  'purchase-orders': 'purchase:view',
+  'goods-receipts': 'purchase:view',
+  'purchase-invoices': 'purchase:view',
+  stock: 'inventory:view',
+  warehouses: 'warehouse:view',
+  adjustments: 'inventory:view',
+  receivables: 'collection:view',
+  payables: 'accounting:view',
+  journal: 'accounting:view',
+  claims: 'claim:view',
+  companies: 'company:view',
+  staff: 'staff:view',
+  'price-lists': 'product:view',
+  targets: 'target:view',
+  audit: 'audit:view',
+  approvals: 'approval:act',
+  users: 'user:view',
+  plans: 'platform:manage',
+  support: 'platform:manage',
+  'portal-orders': 'portal:order',
+  'portal-catalog': 'portal:order',
+  suppliers: 'supplier:view',
+};
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ resource: string }> },
@@ -332,6 +372,8 @@ export async function GET(
     if (config.scope !== 'platform' && !tenantId) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });
     }
+    const denied = denyPermission(user.permissions, resourcePermissions[resource] ?? []);
+    if (denied) return denied;
 
     const q = parseListQuery(searchParamsToObject(request));
     return await withTenantClient(

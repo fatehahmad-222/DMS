@@ -20,10 +20,10 @@ export async function nextDocumentNumber(
   }: {
     tenantId: string;
     branchId: string;
-    docType: 'invoice' | 'order' | 'receipt';
+    docType: 'invoice' | 'order' | 'receipt' | 'purchase_order' | 'grn' | 'purchase_invoice';
     prefix: string;
-    table: 'invoices' | 'sales_orders' | 'receipts';
-    column: 'invoice_no' | 'order_no' | 'receipt_no';
+    table: 'invoices' | 'sales_orders' | 'receipts' | 'purchase_orders' | 'grns' | 'purchase_invoices';
+    column: 'invoice_no' | 'order_no' | 'receipt_no' | 'po_no' | 'grn_no';
   },
 ): Promise<string> {
   const series = await client.query<{ prefix: string; next_number: number; padding: number }>(

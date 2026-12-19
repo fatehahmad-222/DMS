@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
+import { denyPermission } from '@/lib/api-helpers';
 import { query } from '@/lib/db';
 import { errors } from '@dms/shared';
 
@@ -12,6 +13,8 @@ export async function GET() {
 
   try {
     const { user, sessionId } = await authenticateToken(token);
+    const denied = denyPermission(user.permissions, 'dashboard:view');
+    if (denied) return denied;
     const tenantId = user.tenantId;
     if (!tenantId) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required for this dashboard' } }, { status: 403 });

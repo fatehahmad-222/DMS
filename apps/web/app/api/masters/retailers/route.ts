@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
+import { denyPermission } from '@/lib/api-helpers';
 import { query } from '@/lib/db';
 import { z } from 'zod';
 import { errors } from '@dms/shared';
@@ -44,6 +45,8 @@ export async function GET(request: Request) {
 
   try {
     const { user } = await authenticateToken(token);
+    const denied = denyPermission(user.permissions, 'retailer:view');
+    if (denied) return denied;
     const tenantId = user.tenantId;
     if (!tenantId) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });
@@ -102,6 +105,8 @@ export async function POST(request: Request) {
 
   try {
     const { user } = await authenticateToken(token);
+    const denied = denyPermission(user.permissions, 'retailer:manage');
+    if (denied) return denied;
     const tenantId = user.tenantId;
     if (!tenantId) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });

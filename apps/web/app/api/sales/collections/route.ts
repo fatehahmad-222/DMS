@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
+import { denyPermission } from '@/lib/api-helpers';
 import { z } from 'zod';
 import { nextDocumentNumber } from '@/lib/doc-number';
 
@@ -29,6 +30,8 @@ export async function POST(request: Request) {
 
   try {
     const { user } = await authenticateToken(token);
+    const denied = denyPermission(user.permissions, 'collection:manage');
+    if (denied) return denied;
     const tenantId = user.tenantId;
     if (!tenantId) {
       return Response.json({ error: { code: 'FORBIDDEN', message: 'An organization context is required' } }, { status: 403 });
@@ -86,9 +89,11 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const { parseListQuery, paginated, searchParamsToObject, tenantApi } = await import('@/lib/api-helpers');
+  const { denyPermission, parseListQuery, paginated, searchParamsToObject, tenantApi } = await import('@/lib/api-helpers');
   const q = parseListQuery(searchParamsToObject(request));
-  return tenantApi(async (client, { tenantId }) => {
+  return tenantApi(async (client, { tenantId, permissions }) => {
+    const denied = denyPermission(permissions, 'collection:view');
+    if (denied) return denied;
     const values: unknown[] = [tenantId];
     const conditions = ['rc.tenant_id = $1'];
     if (q.search) {

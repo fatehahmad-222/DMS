@@ -19,6 +19,9 @@ export default function GoodsReceiptsPage() {
       endpoint="/api/lists/goods-receipts"
       columns={columns}
       searchPlaceholder="Search GRN no, company or supplier"
+      addHref="/purchases/receipts/new"
+      addLabel="Add goods receipt"
+      rowHref={(row) => (row.id ? `/purchases/receipts/${row.id}` : null)}
     />
   );
 }
