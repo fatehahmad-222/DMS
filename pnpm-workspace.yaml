@@ -1,4 +1,4 @@
-allowBuilds:
+owBuilds:
   '@embedded-postgres/linux-x64': true
   '@embedded-postgres/windows-x64': true
   esbuild: true
