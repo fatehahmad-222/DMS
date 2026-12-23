@@ -51,6 +51,7 @@ export interface TenantContext {
   tenantId: string;
   isPlatformAdmin: boolean;
   permissions: string[];
+  roleCodes: string[];
 }
 
 export async function tenantApi(
@@ -74,6 +75,7 @@ export async function tenantApi(
         tenantId,
         isPlatformAdmin: user.isPlatformAdmin,
         permissions: user.permissions,
+        roleCodes: (user as any).roleCodes ?? (user as any).roles ?? [],
       });
     });
   } catch (e) {

@@ -18,7 +18,7 @@ export default function ClaimsPage() {
     <ResourceList
       title="Claims"
       noun="claim"
-      endpoint="/api/lists/claims"
+      endpoint="/api/finance/claims"
       columns={columns}
       searchPlaceholder="Search claim no, company or type"
     />

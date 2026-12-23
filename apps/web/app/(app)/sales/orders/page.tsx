@@ -21,6 +21,7 @@ export default function SalesOrdersPage() {
       searchPlaceholder="Search order no or retailer"
       addHref="/sales/orders/new"
       addLabel="New order"
+      rowHref={(row) => `/sales/orders/${row.id}`}
     />
   );
 }

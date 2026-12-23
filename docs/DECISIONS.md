@@ -67,3 +67,9 @@ Where a v1 flow is intentionally simplified (e.g. GRN auto-posts the purchase in
 
 ## ADR-020: Version pins
 Pinned stable versions (Next 15.5, React 19, Tailwind 3.4, Fastify 5, Zod 3, Drizzle 0.45, next-intl 4, Vitest 3) to keep CI reproducible in 2026.
+
+
+## ADR-021: Next route handlers as current API surface
+- Decision: implement business APIs as Next.js route handlers (`apps/web/app/api/*`) in this repo state.
+- Rationale: matches shipped codebase and avoids maintaining a parallel Fastify service while completing workflows.
+- Consequence: `docs/ARCHITECTURE.md` describes route handlers as current; Fastify split remains a possible future extraction.

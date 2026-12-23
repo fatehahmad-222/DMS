@@ -15,9 +15,12 @@ export default function PortalOrdersPage() {
     <ResourceList
       title="My orders"
       noun="order"
-      endpoint="/api/lists/portal-orders"
+      endpoint="/api/portal/orders"
       columns={columns}
       searchPlaceholder="Search order no or status"
+      addHref="/portal/orders/new"
+      addLabel="Place order"
+      rowHref={(row) => `/portal/orders/${row.id}`}
     />
   );
 }

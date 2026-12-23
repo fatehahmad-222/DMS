@@ -18,7 +18,7 @@ export default function TargetsPage() {
     <ResourceList
       title="Targets"
       noun="target"
-      endpoint="/api/lists/targets"
+      endpoint="/api/masters/targets"
       columns={columns}
       searchPlaceholder="Search name, scope or type"
       addHref="/targets/new"

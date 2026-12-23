@@ -16,9 +16,12 @@ export default function UsersPage() {
     <ResourceList
       title="Users and roles"
       noun="user"
-      endpoint="/api/lists/users"
+      endpoint="/api/settings/users"
       columns={columns}
       searchPlaceholder="Search name, email or phone"
+      addHref="/settings/users/new"
+      addLabel="Add user"
+      rowHref={(row) => `/settings/users/${row.id}`}
     />
   );
 }

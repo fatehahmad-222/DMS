@@ -15,10 +15,11 @@ export default function ApprovalsPage() {
     <ResourceList
       title="Approvals"
       noun="approval"
-      endpoint="/api/lists/approvals"
+      endpoint="/api/settings/approvals"
       columns={columns}
       searchPlaceholder="Search title, entity or requester"
       emptyText="No approvals waiting."
+      rowHref={(row) => `/settings/approvals/${row.id}`}
     />
   );
 }

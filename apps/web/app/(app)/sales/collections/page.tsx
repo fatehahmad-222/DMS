@@ -17,12 +17,14 @@ export default function CollectionsPage() {
   return (
     <ResourceList
       title="Collections"
-      noun="receipt"
+      noun="collection"
       endpoint="/api/sales/collections"
       columns={columns}
       searchPlaceholder="Search receipt no or retailer"
       addHref="/sales/collections/new"
-      addLabel="Record collection"
+      addLabel="New collection"
+      rowHref={(row) => `/sales/collections/${row.id}`}
     />
   );
 }
+

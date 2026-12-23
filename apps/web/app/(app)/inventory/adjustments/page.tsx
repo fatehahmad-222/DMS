@@ -16,9 +16,12 @@ export default function AdjustmentsPage() {
     <ResourceList
       title="Adjustments"
       noun="adjustment"
-      endpoint="/api/lists/adjustments"
+      endpoint="/api/inventory/adjustments"
       columns={columns}
       searchPlaceholder="Search adjustment no, type or warehouse"
+      addHref="/inventory/adjustments/new"
+      addLabel="New adjustment"
+      rowHref={(row) => `/inventory/adjustments/${row.id}`}
     />
   );
 }

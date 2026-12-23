@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
 import { verifyPassword } from '@/lib/password';
-import { query } from '@/lib/db';
+import { queryAdmin } from '@/lib/db';
 import { authenticateToken, hashToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
 import { errors } from '@dms/shared';
 
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   try {
     const body = loginSchema.parse(await request.json());
 
-    const result = await query<{ id: string; tenant_id: string | null; password_hash: string | null; status: string; is_platform_admin: boolean }>(
+    const result = await queryAdmin<{ id: string; tenant_id: string | null; password_hash: string | null; status: string; is_platform_admin: boolean }>(
       `select u.id, u.tenant_id, u.password_hash, u.status, u.is_platform_admin
        from users u
        where lower(u.email) = lower($1) and u.deleted_at is null
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
     const tenantId = row.is_platform_admin ? null : row.tenant_id;
     if (!row.is_platform_admin) {
-      const tenantResult = await query<{ status: string }>(
+      const tenantResult = await queryAdmin<{ status: string }>(
         'select status from tenants where id = $1 and deleted_at is null',
         [tenantId],
       );

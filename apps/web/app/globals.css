@@ -72,8 +72,54 @@
   }
 }
 
+@layer print {
+  @media print {
+    /* Hide navigation and chrome when printing */
+    aside,
+    header,
+    .no-print {
+      display: none !important;
+    }
+
+    /* Reset layout for print */
+    .lg\:ps-64 {
+      padding-inline-start: 0 !important;
+    }
+
+    /* Make content fill the page */
+    main {
+      padding: 0 !important;
+    }
+
+    /* Avoid breaking cards and tables across pages */
+    .card,
+    tr {
+      page-break-inside: avoid;
+    }
+
+    /* Show print-only elements */
+    .print-only {
+      display: block !important;
+    }
+
+    /* Ensure background colors print */
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      font-size: 12pt;
+    }
+  }
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+
+  .print-only {
+    display: none;
   }
 }

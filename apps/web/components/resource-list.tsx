@@ -64,7 +64,7 @@ function badgeVariant(status: unknown): 'success' | 'warning' | 'destructive' | 
 }
 
 function renderCell(value: unknown, format: ListColumn['format']) {
-  if (value === null || value === undefined || value === '') return '—';
+  if (value === null || value === undefined || value === '') return '-';
   switch (format) {
     case 'money':
       return formatMoney(value);
@@ -195,7 +195,7 @@ export function ResourceList({
               </Button>
             </div>
           ) : loading ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">Loading…</p>
+            <p className="py-10 text-center text-sm text-muted-foreground">Loading...</p>
           ) : rows.length === 0 ? (
             <div className="space-y-3 py-10 text-center">
               <p className="text-sm text-muted-foreground">

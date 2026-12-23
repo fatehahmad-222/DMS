@@ -7,27 +7,28 @@ DMS is a distributor-operated management system. The distributor is the tenant a
 ```
 dms/
   apps/
-    api/       Fastify API (TypeScript, ESM), REST /api/v1
-    web/       Next.js App Router: back-office, /field PWA, /portal, /platform
+    web/       Next.js App Router: back-office + portal; business APIs in app/api/*
   packages/
-    db/        SQL client, migration runner, generated types, demo seed
-    shared/    Zod schemas, permissions, money/tax/pricing/UoM/scheme engines
-    ui/        Reusable shadcn-style component kit (used by web)
+    db/        SQL client, migration runner, embedded DB tooling, seed
+    shared/    Zod schemas, permissions, money/tax/pricing/UoM/scheme helpers
+    ui/        Reusable UI component kit (used by web)
     config/    Shared tsconfig / lint presets
   supabase/
     migrations Portable, forward-only SQL migrations (source of truth)
-    seed.sql   Reference data (plans, permissions, chart-of-accounts template)
+  tests/
+    e2e/       Playwright smoke
+    load/k6/   k6 smoke
   docs/
 ```
 
-pnpm workspaces + Turborepo. Applications consume workspace packages as TypeScript source in development (`tsx`, Next `transpilePackages`); production API runs the compiled/tsx entry behind a reverse proxy.
+pnpm workspaces + Turborepo. Web consumes workspace packages as TypeScript source in development.
 
-## 2. Runtime topology
+## 2. Runtime topology (current)
 
-- `web` (Next.js) serves the UI and proxies `/api/v1/*` to the API using a Next rewrite. Browser calls are same-origin, so the HttpOnly session cookie works in development and in single-domain deployments.
-- `api` (Fastify) owns all business rules and database access. It is stateless; connection pooling via `pg`.
-- Postgres holds all state. RLS is enabled on every tenant table and the API also filters by `tenant_id` explicitly (defence in depth). Supabase Storage/Auth/Realtime are adapters that activate when environment keys exist; local mode uses disk storage and local sessions.
-- Background work is queued in Postgres with `pg-boss` (expiry scans, claim deadlines, recurring reports, webhook retries, analytics refresh). The API can run the worker in-process in development and as a separate process in production.
+- `web` (Next.js) serves UI and business APIs via route handlers under `/api/*` (same-origin). Auth uses HttpOnly session cookie.
+- Data access uses `pg` from the web server against Postgres (embedded local or Supabase/Postgres via env).
+- Supabase is supported as the hosted Postgres/auth/storage target via environment configuration; local embedded Postgres is supported for dev.
+- Some background/reporting items described below are target-state; current implementation focuses on core transactional flows in route handlers.
 
 ## 3. Tenancy and identity
 

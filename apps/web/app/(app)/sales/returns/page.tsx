@@ -16,9 +16,12 @@ export default function SalesReturnsPage() {
     <ResourceList
       title="Returns"
       noun="return"
-      endpoint="/api/lists/sales-returns"
+      endpoint="/api/sales/returns"
       columns={columns}
       searchPlaceholder="Search return no or retailer"
+      addHref="/sales/returns/new"
+      addLabel="New return"
+      rowHref={(row) => `/sales/returns/${row.id}`}
     />
   );
 }

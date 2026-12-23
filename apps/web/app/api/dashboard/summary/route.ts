@@ -12,7 +12,7 @@ export async function GET() {
   }
 
   try {
-    const { user, sessionId } = await authenticateToken(token);
+    const { user} = await authenticateToken(token);
     const denied = denyPermission(user.permissions, 'dashboard:view');
     if (denied) return denied;
     const tenantId = user.tenantId;

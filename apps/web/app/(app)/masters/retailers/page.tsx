@@ -164,7 +164,7 @@ export default function RetailersPage() {
               <TableBody>
                 {retailers.map((retailer) => (
                   <TableRow key={retailer.id}>
-                    <TableCell className="font-mono text-xs">{retailer.code}</TableCell>
+                    <TableCell className="font-mono text-xs"><Link className="hover:underline" href={`/masters/retailers/${retailer.id}`}>{retailer.code}</Link></TableCell>
                     <TableCell className="font-medium">{retailer.name}</TableCell>
                     <TableCell className="text-muted-foreground">{retailer.ownerName || '—'}</TableCell>
                     <TableCell>{retailer.outletClass}</TableCell>

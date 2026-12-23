@@ -126,7 +126,7 @@ export default function ProductsPage() {
               </Button>
             </div>
           ) : loading ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">Loading…</p>
+            <p className="py-10 text-center text-sm text-muted-foreground">Loading...</p>
           ) : products.length === 0 ? (
             <div className="space-y-3 py-10 text-center">
               <p className="text-sm text-muted-foreground">
@@ -155,10 +155,10 @@ export default function ProductsPage() {
               <TableBody>
                 {products.map((product) => (
                   <TableRow key={product.id}>
-                    <TableCell className="font-mono text-xs">{product.code}</TableCell>
+                    <TableCell className="font-mono text-xs"><Link className="hover:underline" href={`/inventory/products/${product.id}`}>{product.code}</Link></TableCell>
                     <TableCell className="font-medium">{product.name}</TableCell>
-                    <TableCell className="text-muted-foreground">{product.companyName || '—'}</TableCell>
-                    <TableCell className="text-muted-foreground">{product.categoryName || '—'}</TableCell>
+                    <TableCell className="text-muted-foreground">{product.companyName || '-'}</TableCell>
+                    <TableCell className="text-muted-foreground">{product.categoryName || '-'}</TableCell>
                     <TableCell className="text-end font-mono text-xs">{product.packSize}</TableCell>
                     <TableCell className="text-end font-mono text-xs">
                       {formatMoney(product.tradePrice)}

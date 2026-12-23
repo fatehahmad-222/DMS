@@ -17,7 +17,7 @@ export default function PortalCatalogPage() {
     <ResourceList
       title="Catalog"
       noun="product"
-      endpoint="/api/lists/portal-catalog"
+      endpoint="/api/portal/catalog"
       columns={columns}
       searchPlaceholder="Search code, name or category"
     />

@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@dms/ui';
 import { ArrowLeft, CheckCircle2, Plus, Save, Trash2 } from 'lucide-react';
+import { PrintButton } from '@/components/print-button';
 import { apiFetch } from '@/lib/api';
 
 export type PurchaseKind = 'order' | 'receipt' | 'invoice';
@@ -507,6 +508,7 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
           <div className="flex items-center gap-3">
             <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
             <Badge variant={readOnly ? 'success' : 'muted'}>{status}</Badge>
+            {id ? <PrintButton /> : null}
           </div>
           <p className="text-sm text-muted-foreground">
             {kind === 'receipt'

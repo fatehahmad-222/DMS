@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@dms/ui';
 import { ArrowLeft } from 'lucide-react';
+import { PrintButton } from '@/components/print-button';
 import { statusTone } from '@dms/shared';
 
 interface InvoiceDetail {
@@ -135,6 +136,7 @@ export default function InvoiceDetailPage() {
         <div className="flex items-center gap-2">
           <Badge variant={badgeVariant(invoice.status)}>{invoice.status}</Badge>
           <Badge variant="muted">{invoice.deliveryStatus}</Badge>
+          <PrintButton />
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: 'standalone',
   transpilePackages: ['@dms/shared', '@dms/ui'],
   webpack: (config) => {
     config.resolve.extensionAlias = {
@@ -10,5 +11,4 @@ const nextConfig = {
     return config;
   },
 };
-
 export default nextConfig;
