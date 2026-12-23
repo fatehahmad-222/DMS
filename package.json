@@ -4,6 +4,9 @@
   "private": true,
   "description": "DMS - Distributor Management System. Multi-company distribution operations for Pakistan and beyond.",
   "packageManager": "pnpm@11.20.0",
+  "devEngines": {
+    "packageManager": "pnpm@11.20.0"
+  },
   "engines": {
     "node": ">=20"
   },
