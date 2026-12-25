@@ -16,7 +16,7 @@ const columns: ListColumn[] = [
 export default function StockPage() {
   return (
     <ResourceList
-      title="Stock"
+      title="Stock on hand"
       noun="stock row"
       endpoint="/api/lists/stock"
       columns={columns}

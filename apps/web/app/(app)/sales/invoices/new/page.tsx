@@ -49,7 +49,7 @@ const lineSchema = z.object({
 });
 
 const formSchema = z.object({
-  retailerId: z.string().min(1, 'Select a retailer'),
+  retailerId: z.string().min(1, 'Select a customer'),
   branchId: z.string().min(1, 'Select a branch'),
   warehouseId: z.string().min(1, 'Select a warehouse'),
   salesmanStaffId: z.string().optional().nullable(),
@@ -101,6 +101,7 @@ export default function NewInvoicePage() {
   });
 
   const lines = watch('lines');
+  const [showMore, setShowMore] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -121,6 +122,8 @@ export default function NewInvoicePage() {
           warehouses: w ?? [],
           staff: s ?? [],
         });
+        if ((b ?? []).length === 1) setValue('branchId', b![0]!.id);
+        if ((w ?? []).length === 1) setValue('warehouseId', w![0]!.id);
       } finally {
         setLoading(false);
       }
@@ -154,21 +157,24 @@ export default function NewInvoicePage() {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      toast.success('Invoice created');
+      toast.success('Invoice saved');
       router.push('/sales/invoices');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Failed to create invoice');
+      toast.error(e?.message ?? 'Failed to save invoice');
     }
   };
 
   if (loading) return <div className="py-20 text-center">Loading…</div>;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-6">
+    <form
+      onSubmit={handleSubmit(onSubmit as any, () => setShowMore(true))}
+      className="space-y-6"
+    >
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">New invoice</h2>
-          <p className="text-sm text-muted-foreground">Create a draft sales invoice.</p>
+          <p className="text-sm text-muted-foreground">Record a sale to a customer.</p>
         </div>
       </div>
 
@@ -178,10 +184,10 @@ export default function NewInvoicePage() {
         </CardHeader>
         <CardContent className="space-y-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="col-span-full lg:col-span-2">
-            <Label htmlFor="retailerId">Retailer</Label>
+            <Label htmlFor="retailerId">Customer</Label>
             <Select {...(register('retailerId') as any)} id="retailerId">
               <option value="" key="placeholder">
-                Select retailer
+                Select customer
               </option>
               {lookup.retailers.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -194,47 +200,64 @@ export default function NewInvoicePage() {
             )}
           </div>
           <div>
-            <Label htmlFor="branchId">Branch</Label>
-            <Select {...(register('branchId') as any)} id="branchId">
-              <option value="" key="placeholder">
-                Select branch
-              </option>
-              {lookup.branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.code} — {b.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="warehouseId">Warehouse</Label>
-            <Select {...(register('warehouseId') as any)} id="warehouseId">
-              <option value="" key="placeholder">
-                Select warehouse
-              </option>
-              {lookup.warehouses.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.code} — {w.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
             <Label htmlFor="invoiceDate">Invoice date</Label>
             <Input id="invoiceDate" type="date" {...(register('invoiceDate') as any)} />
           </div>
-          <div>
-            <Label htmlFor="dueDate">Due date</Label>
-            <Input id="dueDate" type="date" {...(register('dueDate') as any)} />
-          </div>
+          <details
+            className="col-span-full"
+            open={showMore}
+            onToggle={(event) => setShowMore(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+              More options
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <Label htmlFor="branchId">Branch</Label>
+                <Select {...(register('branchId') as any)} id="branchId">
+                  <option value="" key="placeholder">
+                    Select branch
+                  </option>
+                  {lookup.branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.code} — {b.name}
+                    </option>
+                  ))}
+                </Select>
+                {errors.branchId && (
+                  <p className="text-xs text-destructive">{errors.branchId.message}</p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="warehouseId">Warehouse</Label>
+                <Select {...(register('warehouseId') as any)} id="warehouseId">
+                  <option value="" key="placeholder">
+                    Select warehouse
+                  </option>
+                  {lookup.warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.code} — {w.name}
+                    </option>
+                  ))}
+                </Select>
+                {errors.warehouseId && (
+                  <p className="text-xs text-destructive">{errors.warehouseId.message}</p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="dueDate">Payment due date</Label>
+                <Input id="dueDate" type="date" {...(register('dueDate') as any)} />
+              </div>
+            </div>
+          </details>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader className="flex items-center justify-between">
-          <CardTitle>Lines</CardTitle>
+          <CardTitle>Items</CardTitle>
           <Button type="button" variant="outline" size="sm" onClick={addLine}>
-            <Plus className="h-3.5 w-3.5" /> Add line
+            <Plus className="h-3.5 w-3.5" /> Add item
           </Button>
         </CardHeader>
         <CardContent>
@@ -244,7 +267,7 @@ export default function NewInvoicePage() {
                 <TableHead>Product</TableHead>
                 <TableHead className="text-center">Qty</TableHead>
                 <TableHead className="text-end">Unit price</TableHead>
-                <TableHead className="text-center">Disc %</TableHead>
+                <TableHead className="text-center">Discount %</TableHead>
                 <TableHead className="text-center">Tax %</TableHead>
                 <TableHead className="text-end">Line total</TableHead>
                 <TableHead className="text-center" />
@@ -334,7 +357,7 @@ export default function NewInvoicePage() {
       <div className="flex justify-end">
         <Button type="submit" disabled={isSubmitting} variant="default">
           {isSubmitting ? <Save className="h-3.5 w-3.5" /> : null}
-          {isSubmitting ? 'Creating…' : 'Create invoice'}
+          {isSubmitting ? 'Saving…' : 'Save invoice'}
         </Button>
       </div>
     </form>

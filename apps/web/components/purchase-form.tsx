@@ -128,6 +128,7 @@ const config: Record<
     backHref: string;
     actionPath: 'approve' | 'post';
     actionLabel: string;
+    successLabel: string;
     noun: string;
     dateLabel: string;
   }
@@ -139,6 +140,7 @@ const config: Record<
     backHref: '/purchases/orders',
     actionPath: 'approve',
     actionLabel: 'Approve',
+    successLabel: 'Purchase order approved.',
     noun: 'purchase order',
     dateLabel: 'Order date',
   },
@@ -149,18 +151,20 @@ const config: Record<
     backHref: '/purchases/receipts',
     actionPath: 'post',
     actionLabel: 'Post receipt',
+    successLabel: 'Goods receipt saved.',
     noun: 'goods receipt',
     dateLabel: 'Receipt date',
   },
   invoice: {
-    title: 'Add purchase invoice',
-    editTitle: 'Purchase invoice',
+    title: 'Add supplier bill',
+    editTitle: 'Supplier bill',
     endpoint: '/api/purchases/invoices',
     backHref: '/purchases/invoices',
     actionPath: 'post',
-    actionLabel: 'Post invoice',
-    noun: 'purchase invoice',
-    dateLabel: 'Invoice date',
+    actionLabel: 'Save bill',
+    successLabel: 'Supplier bill saved.',
+    noun: 'supplier bill',
+    dateLabel: 'Bill date',
   },
 };
 
@@ -207,6 +211,7 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [status, setStatus] = useState<string>('draft');
+  const [showMore, setShowMore] = useState(false);
 
   const [supplierId, setSupplierId] = useState('');
   const [branchId, setBranchId] = useState('');
@@ -399,13 +404,21 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
 
   const validate = (): string | null => {
     if (!supplierId) return 'Select a supplier.';
-    if (!branchId) return 'Select a branch.';
-    if (kind === 'receipt' && !warehouseId) return 'Select a warehouse.';
+    if (!branchId) {
+      setShowMore(true);
+      window.setTimeout(() => document.getElementById('branchId')?.focus(), 0);
+      return 'Select a branch.';
+    }
+    if (kind === 'receipt' && !warehouseId) {
+      setShowMore(true);
+      window.setTimeout(() => document.getElementById('warehouseId')?.focus(), 0);
+      return 'Select a warehouse.';
+    }
     if (!docDate) return `Enter the ${cfg.dateLabel.toLowerCase()}.`;
-    if (lines.length === 0) return 'Add at least one line.';
+    if (lines.length === 0) return 'Add at least one item.';
     for (const line of lines) {
       const product = productMap.get(line.productId);
-      if (!line.productId) return 'Select a product on every line.';
+      if (!line.productId) return 'Select a product for every item.';
       const qty = Number(line.qty);
       if (!Number.isFinite(qty) || qty <= 0) {
         return `Enter a quantity for ${product?.name ?? 'each product'}.`;
@@ -440,12 +453,12 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
       const savedId = saved?.id ?? id;
       if (mode === 'action' && savedId) {
         await apiFetch(`${cfg.endpoint}/${savedId}/${cfg.actionPath}`, { method: 'POST' });
-        toast.success(`${cfg.actionLabel} completed.`);
+        toast.success(cfg.successLabel);
         router.push(cfg.backHref);
         router.refresh();
         return;
       }
-      toast.success(`${cfg.noun} saved as draft.`);
+      toast.success('Saved for later.');
       if (!id && savedId) {
         router.push(`${cfg.backHref}/${savedId}`);
       } else {
@@ -464,7 +477,7 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
     setSaving('action');
     try {
       await apiFetch(`${cfg.endpoint}/${id}/${cfg.actionPath}`, { method: 'POST' });
-      toast.success(`${cfg.actionLabel} completed.`);
+      toast.success(cfg.successLabel);
       router.push(cfg.backHref);
       router.refresh();
     } catch (e: any) {
@@ -493,7 +506,6 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
 
   const title = id ? `${cfg.editTitle}${readOnly ? '' : ' — edit draft'}` : cfg.title;
   const showWarehouse = kind === 'order' || kind === 'receipt';
-  const showSecondDate = kind === 'order' || kind === 'invoice';
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
@@ -512,9 +524,9 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
           </div>
           <p className="text-sm text-muted-foreground">
             {kind === 'receipt'
-              ? 'Posting a goods receipt adds accepted quantities to stock.'
+              ? 'Saving adds the accepted quantities to your stock.'
               : kind === 'invoice'
-                ? 'Posting an invoice adds the total to the supplier balance.'
+                ? 'Saving records what you bought and what you owe the supplier.'
                 : 'Approve a purchase order so it can be received.'}
           </p>
         </div>
@@ -542,94 +554,6 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
             </Select>
           </div>
           <div>
-            <Label htmlFor="branchId">Branch</Label>
-            <Select
-              id="branchId"
-              value={branchId}
-              disabled={readOnly}
-              onChange={(event) => setBranchId(event.target.value)}
-            >
-              <option value="">Select branch</option>
-              {lookups.branches.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} — {item.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="companyId">Company (optional)</Label>
-            <Select
-              id="companyId"
-              value={companyId}
-              disabled={readOnly}
-              onChange={(event) => setCompanyId(event.target.value)}
-            >
-              <option value="">No company</option>
-              {lookups.companies.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} — {item.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          {showWarehouse ? (
-            <div>
-              <Label htmlFor="warehouseId">
-                Warehouse{kind === 'receipt' ? '' : ' (optional)'}
-              </Label>
-              <Select
-                id="warehouseId"
-                value={warehouseId}
-                disabled={readOnly}
-                onChange={(event) => setWarehouseId(event.target.value)}
-              >
-                <option value="">{kind === 'receipt' ? 'Select warehouse' : 'No warehouse'}</option>
-                {lookups.warehouses.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.code} — {item.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ) : null}
-          {kind === 'receipt' ? (
-            <div>
-              <Label htmlFor="purchaseOrderId">Purchase order (optional)</Label>
-              <Select
-                id="purchaseOrderId"
-                value={purchaseOrderId}
-                disabled={readOnly}
-                onChange={(event) => onPurchaseOrderChange(event.target.value)}
-              >
-                <option value="">No purchase order</option>
-                {lookups.purchaseOrders.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.poNo}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ) : null}
-          {kind === 'invoice' ? (
-            <div>
-              <Label htmlFor="grnId">Goods receipt (optional)</Label>
-              <Select
-                id="grnId"
-                value={grnId}
-                disabled={readOnly}
-                onChange={(event) => onGrnChange(event.target.value)}
-              >
-                <option value="">No goods receipt</option>
-                {lookups.grns.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.grnNo}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ) : null}
-          <div>
             <Label htmlFor="docDate">{cfg.dateLabel}</Label>
             <Input
               id="docDate"
@@ -639,82 +563,181 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
               onChange={(event) => setDocDate(event.target.value)}
             />
           </div>
-          {kind === 'order' ? (
-            <div>
-              <Label htmlFor="secondDate">Expected date (optional)</Label>
-              <Input
-                id="secondDate"
-                type="date"
-                value={secondDate}
-                disabled={readOnly}
-                onChange={(event) => setSecondDate(event.target.value)}
-              />
-            </div>
-          ) : null}
-          {kind === 'invoice' ? (
-            <div>
-              <Label htmlFor="secondDate">Due date (optional)</Label>
-              <Input
-                id="secondDate"
-                type="date"
-                value={secondDate}
-                disabled={readOnly}
-                onChange={(event) => setSecondDate(event.target.value)}
-              />
-            </div>
-          ) : null}
-          {kind === 'receipt' || kind === 'invoice' ? (
-            <>
+          <details
+            className="sm:col-span-2 lg:col-span-3"
+            open={showMore}
+            onToggle={(event) => setShowMore(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+              More options
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <Label htmlFor="supplierInvoiceNo">Supplier invoice no (optional)</Label>
-                <Input
-                  id="supplierInvoiceNo"
-                  value={supplierInvoiceNo}
+                <Label htmlFor="branchId">Branch</Label>
+                <Select
+                  id="branchId"
+                  value={branchId}
                   disabled={readOnly}
-                  onChange={(event) => setSupplierInvoiceNo(event.target.value)}
-                />
+                  onChange={(event) => setBranchId(event.target.value)}
+                >
+                  <option value="">Select branch</option>
+                  {lookups.branches.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.code} — {item.name}
+                    </option>
+                  ))}
+                </Select>
               </div>
+              <div>
+                <Label htmlFor="companyId">Company (optional)</Label>
+                <Select
+                  id="companyId"
+                  value={companyId}
+                  disabled={readOnly}
+                  onChange={(event) => setCompanyId(event.target.value)}
+                >
+                  <option value="">No company</option>
+                  {lookups.companies.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.code} — {item.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              {showWarehouse ? (
+                <div>
+                  <Label htmlFor="warehouseId">
+                    Warehouse{kind === 'receipt' ? '' : ' (optional)'}
+                  </Label>
+                  <Select
+                    id="warehouseId"
+                    value={warehouseId}
+                    disabled={readOnly}
+                    onChange={(event) => setWarehouseId(event.target.value)}
+                  >
+                    <option value="">{kind === 'receipt' ? 'Select warehouse' : 'No warehouse'}</option>
+                    {lookups.warehouses.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.code} — {item.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ) : null}
               {kind === 'receipt' ? (
                 <div>
-                  <Label htmlFor="supplierInvoiceDate">Supplier invoice date (optional)</Label>
-                  <Input
-                    id="supplierInvoiceDate"
-                    type="date"
-                    value={supplierInvoiceDate}
+                  <Label htmlFor="purchaseOrderId">Purchase order (optional)</Label>
+                  <Select
+                    id="purchaseOrderId"
+                    value={purchaseOrderId}
                     disabled={readOnly}
-                    onChange={(event) => setSupplierInvoiceDate(event.target.value)}
+                    onChange={(event) => onPurchaseOrderChange(event.target.value)}
+                  >
+                    <option value="">No purchase order</option>
+                    {lookups.purchaseOrders.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.poNo}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ) : null}
+              {kind === 'invoice' ? (
+                <div>
+                  <Label htmlFor="grnId">Goods receipt (optional)</Label>
+                  <Select
+                    id="grnId"
+                    value={grnId}
+                    disabled={readOnly}
+                    onChange={(event) => onGrnChange(event.target.value)}
+                  >
+                    <option value="">No goods receipt</option>
+                    {lookups.grns.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.grnNo}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ) : null}
+              {kind === 'order' ? (
+                <div>
+                  <Label htmlFor="secondDate">Expected date (optional)</Label>
+                  <Input
+                    id="secondDate"
+                    type="date"
+                    value={secondDate}
+                    disabled={readOnly}
+                    onChange={(event) => setSecondDate(event.target.value)}
                   />
                 </div>
               ) : null}
-            </>
-          ) : null}
-          <div>
-            <Label htmlFor="freightAmount">Freight amount</Label>
-            <Input
-              id="freightAmount"
-              type="number"
-              step="0.01"
-              min="0"
-              value={freightAmount}
-              disabled={readOnly}
-              onChange={(event) => setFreightAmount(event.target.value)}
-            />
-          </div>
-          <div className={showSecondDate ? '' : 'sm:col-span-2 lg:col-span-3'}>
-            <Label htmlFor="notes">Notes (optional)</Label>
-            <Input
-              id="notes"
-              value={notes}
-              disabled={readOnly}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-          </div>
+              {kind === 'invoice' ? (
+                <div>
+                  <Label htmlFor="secondDate">Payment due date (optional)</Label>
+                  <Input
+                    id="secondDate"
+                    type="date"
+                    value={secondDate}
+                    disabled={readOnly}
+                    onChange={(event) => setSecondDate(event.target.value)}
+                  />
+                </div>
+              ) : null}
+              {kind === 'receipt' || kind === 'invoice' ? (
+                <>
+                  <div>
+                    <Label htmlFor="supplierInvoiceNo">Supplier's bill no (optional)</Label>
+                    <Input
+                      id="supplierInvoiceNo"
+                      value={supplierInvoiceNo}
+                      disabled={readOnly}
+                      onChange={(event) => setSupplierInvoiceNo(event.target.value)}
+                    />
+                  </div>
+                  {kind === 'receipt' ? (
+                    <div>
+                      <Label htmlFor="supplierInvoiceDate">Supplier bill date (optional)</Label>
+                      <Input
+                        id="supplierInvoiceDate"
+                        type="date"
+                        value={supplierInvoiceDate}
+                        disabled={readOnly}
+                        onChange={(event) => setSupplierInvoiceDate(event.target.value)}
+                      />
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+              <div>
+                <Label htmlFor="freightAmount">Delivery / freight</Label>
+                <Input
+                  id="freightAmount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={freightAmount}
+                  disabled={readOnly}
+                  onChange={(event) => setFreightAmount(event.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="notes">Notes (optional)</Label>
+                <Input
+                  id="notes"
+                  value={notes}
+                  disabled={readOnly}
+                  onChange={(event) => setNotes(event.target.value)}
+                />
+              </div>
+            </div>
+          </details>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>Lines</CardTitle>
+          <CardTitle>Items</CardTitle>
           {!readOnly ? (
             <Button
               type="button"
@@ -723,7 +746,7 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
               onClick={() => setLines((current) => [...current, emptyLine()])}
             >
               <Plus className="h-3.5 w-3.5" />
-              Add line
+              Add item
             </Button>
           ) : null}
         </CardHeader>
@@ -891,7 +914,7 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
           <>
             <Button type="submit" variant="outline" disabled={Boolean(saving)}>
               <Save className="h-3.5 w-3.5" />
-              {saving === 'draft' ? 'Saving…' : 'Save draft'}
+              {saving === 'draft' ? 'Saving…' : 'Save for later'}
             </Button>
             <Button
               type="button"
@@ -899,7 +922,7 @@ export function PurchaseForm({ kind, id }: PurchaseFormProps) {
               onClick={() => (id ? void onAction() : void save('action'))}
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {saving === 'action' ? 'Working…' : cfg.actionLabel}
+              {saving === 'action' ? 'Saving…' : cfg.actionLabel}
             </Button>
           </>
         ) : null}

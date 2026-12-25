@@ -18,7 +18,6 @@ import {
 } from '@dms/ui';
 import { Save } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
-import { formatMoney } from '@dms/shared';
 
 interface LookupItem {
   id: string;
@@ -33,7 +32,7 @@ interface LookupData {
 }
 
 const formSchema = z.object({
-  retailerId: z.string().min(1, 'Select a retailer'),
+  retailerId: z.string().min(1, 'Select a customer'),
   branchId: z.string().min(1, 'Select a branch'),
   salesmanStaffId: z.string().optional().nullable(),
   receiptDate: z.coerce.date(),
@@ -59,13 +58,13 @@ export default function NewCollectionPage() {
     staff: [],
   });
   const [loading, setLoading] = useState(true);
+  const [showMore, setShowMore] = useState(false);
   const router = useRouter();
 
   const {
     register,
     handleSubmit,
     setValue,
-    getValues,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -94,6 +93,7 @@ export default function NewCollectionPage() {
           branches: b ?? [],
           staff: s ?? [],
         });
+        if ((b ?? []).length === 1) setValue('branchId', b![0]!.id);
       } finally {
         setLoading(false);
       }
@@ -112,34 +112,37 @@ export default function NewCollectionPage() {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      toast.success('Collection recorded');
+      toast.success('Payment recorded');
       router.push('/sales/collections');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Failed to record collection');
+      toast.error(e?.message ?? 'Failed to record payment');
     }
   };
 
   if (loading) return <div className="py-20 text-center">Loading…</div>;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-6">
+    <form
+      onSubmit={handleSubmit(onSubmit as any, () => setShowMore(true))}
+      className="space-y-6"
+    >
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Record collection</h2>
-          <p className="text-sm text-muted-foreground">Record a payment received from a retailer.</p>
+          <h2 className="text-2xl font-semibold tracking-tight">Receive money</h2>
+          <p className="text-sm text-muted-foreground">Record money received from a customer.</p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Collection details</CardTitle>
+          <CardTitle>Payment details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="col-span-full lg:col-span-2">
-            <Label htmlFor="retailerId">Retailer</Label>
+            <Label htmlFor="retailerId">Customer</Label>
             <Select {...(register('retailerId') as any)} id="retailerId">
               <option value="" key="placeholder">
-                Select retailer
+                Select customer
               </option>
               {lookup.retailers.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -152,24 +155,7 @@ export default function NewCollectionPage() {
             )}
           </div>
           <div>
-            <Label htmlFor="branchId">Branch</Label>
-            <Select {...(register('branchId') as any)} id="branchId">
-              <option value="" key="placeholder">
-                Select branch
-              </option>
-              {lookup.branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.code} — {b.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="receiptDate">Receipt date</Label>
-            <Input id="receiptDate" type="date" {...(register('receiptDate') as any)} />
-          </div>
-          <div>
-            <Label htmlFor="amount">Amount</Label>
+            <Label htmlFor="amount">Amount received</Label>
             <Input
               id="amount"
               type="number"
@@ -181,7 +167,11 @@ export default function NewCollectionPage() {
             )}
           </div>
           <div>
-            <Label htmlFor="paymentMethod">Payment method</Label>
+            <Label htmlFor="receiptDate">Date</Label>
+            <Input id="receiptDate" type="date" {...(register('receiptDate') as any)} />
+          </div>
+          <div>
+            <Label htmlFor="paymentMethod">How was it paid?</Label>
             <Select defaultValue="cash" {...(register('paymentMethod') as any)}>
               <option value="cash">Cash</option>
               <option value="cheque">Cheque</option>
@@ -189,21 +179,48 @@ export default function NewCollectionPage() {
               <option value="wallet">Wallet</option>
             </Select>
           </div>
-          <div className="col-span-full lg:col-span-2">
-            <Label htmlFor="referenceNo">Reference no.</Label>
-            <Input id="referenceNo" {...(register('referenceNo') as any)} />
-          </div>
-          <div className="col-span-full lg:col-span-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Input id="notes" {...(register('notes') as any)} />
-          </div>
+          <details
+            className="col-span-full"
+            open={showMore}
+            onToggle={(event) => setShowMore(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+              More options
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <Label htmlFor="branchId">Branch</Label>
+                <Select {...(register('branchId') as any)} id="branchId">
+                  <option value="" key="placeholder">
+                    Select branch
+                  </option>
+                  {lookup.branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.code} — {b.name}
+                    </option>
+                  ))}
+                </Select>
+                {errors.branchId && (
+                  <p className="text-xs text-destructive">{errors.branchId.message}</p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="referenceNo">Reference (optional)</Label>
+                <Input id="referenceNo" {...(register('referenceNo') as any)} />
+              </div>
+              <div>
+                <Label htmlFor="notes">Notes (optional)</Label>
+                <Input id="notes" {...(register('notes') as any)} />
+              </div>
+            </div>
+          </details>
         </CardContent>
       </Card>
 
       <div className="flex justify-end">
         <Button type="submit" disabled={isSubmitting} variant="default">
           {isSubmitting ? <Save className="h-3.5 w-3.5" /> : null}
-          {isSubmitting ? 'Recording…' : 'Record collection'}
+          {isSubmitting ? 'Saving…' : 'Save payment'}
         </Button>
       </div>
     </form>

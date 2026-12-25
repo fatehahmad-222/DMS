@@ -3,9 +3,9 @@
 import { ResourceList, type ListColumn } from '@/components/resource-list';
 
 const columns: ListColumn[] = [
-  { key: 'receiptNo', label: 'Receipt no', format: 'mono' },
+  { key: 'receiptNo', label: 'Receipt #', format: 'mono' },
   { key: 'receiptDate', label: 'Date', format: 'date' },
-  { key: 'retailerName', label: 'Retailer' },
+  { key: 'retailerName', label: 'Customer' },
   { key: 'paymentMethod', label: 'Method' },
   { key: 'referenceNo', label: 'Reference' },
   { key: 'status', label: 'Status', format: 'badge' },
@@ -16,13 +16,13 @@ const columns: ListColumn[] = [
 export default function CollectionsPage() {
   return (
     <ResourceList
-      title="Collections"
-      noun="collection"
+      title="Receive money"
+      noun="payment"
       endpoint="/api/sales/collections"
       columns={columns}
-      searchPlaceholder="Search receipt no or retailer"
+      searchPlaceholder="Search by receipt # or customer"
       addHref="/sales/collections/new"
-      addLabel="New collection"
+      addLabel="Receive money"
       rowHref={(row) => `/sales/collections/${row.id}`}
     />
   );

@@ -63,6 +63,35 @@ function badgeVariant(status: unknown): 'success' | 'warning' | 'destructive' | 
   return 'muted';
 }
 
+const statusLabels: Record<string, string> = {
+  draft: 'Draft',
+  posted: 'Done',
+  paid: 'Paid',
+  partial: 'Part paid',
+  partially_approved: 'Part approved',
+  overdue: 'Overdue',
+  pending: 'Pending',
+  submitted: 'Submitted',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  cancelled: 'Cancelled',
+  active: 'Active',
+  inactive: 'Inactive',
+  completed: 'Done',
+  cleared: 'Cleared',
+  settled: 'Settled',
+  received: 'Received',
+  delivered: 'Delivered',
+  open: 'Open',
+};
+
+function statusLabel(value: unknown): string {
+  const raw = String(value ?? '').trim();
+  const key = raw.toLowerCase();
+  if (statusLabels[key]) return statusLabels[key]!;
+  return raw.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 function renderCell(value: unknown, format: ListColumn['format']) {
   if (value === null || value === undefined || value === '') return '-';
   switch (format) {
@@ -86,7 +115,7 @@ function renderCell(value: unknown, format: ListColumn['format']) {
     case 'percent':
       return `${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 }).format(Number(value ?? 0))}%`;
     case 'badge':
-      return <Badge variant={badgeVariant(value)}>{String(value)}</Badge>;
+      return <Badge variant={badgeVariant(value)}>{statusLabel(value)}</Badge>;
     case 'mono':
       return <span className="font-mono text-xs">{String(value)}</span>;
     default:
@@ -144,7 +173,7 @@ export function ResourceList({
         setTotal(result.meta?.total ?? result.data?.length ?? 0);
       })
       .catch(() => {
-        if (active) setError(`Could not load ${noun.toLowerCase()}s. Please try again.`);
+        if (active) setError('Could not load this list. Please try again.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -199,7 +228,9 @@ export function ResourceList({
           ) : rows.length === 0 ? (
             <div className="space-y-3 py-10 text-center">
               <p className="text-sm text-muted-foreground">
-                {query ? `No ${noun.toLowerCase()}s match this search.` : (emptyText ?? `No ${noun.toLowerCase()}s yet.`)}
+                {query
+                  ? 'Nothing matches your search.'
+                  : (emptyText ?? `No ${noun.toLowerCase()}s yet.`)}
               </p>
               {!query && addHref ? (
                 <Button asChild variant="outline">

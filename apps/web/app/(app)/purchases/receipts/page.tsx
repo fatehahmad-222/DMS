@@ -14,8 +14,8 @@ const columns: ListColumn[] = [
 export default function GoodsReceiptsPage() {
   return (
     <ResourceList
-      title="Goods receipts"
-      noun="goods receipt"
+      title="Stock received"
+      noun="receipt"
       endpoint="/api/lists/goods-receipts"
       columns={columns}
       searchPlaceholder="Search GRN no, company or supplier"

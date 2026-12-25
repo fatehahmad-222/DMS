@@ -168,11 +168,11 @@ export default function NewProductPage() {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      toast.success('Product created');
+      toast.success('Product added');
       router.push('/inventory/products');
       router.refresh();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Failed to create product');
+      toast.error(e?.message ?? 'Failed to add product');
     }
   };
 
@@ -198,21 +198,9 @@ export default function NewProductPage() {
             {errors.code && <p className="text-xs text-destructive">{errors.code.message}</p>}
           </div>
           <div className="col-span-full lg:col-span-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">Product name</Label>
             <Input id="name" {...(register('name') as any)} />
             {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-          </div>
-          <div>
-            <Label htmlFor="nameUr">Urdu name</Label>
-            <Input id="nameUr" dir="rtl" {...(register('nameUr') as any)} />
-          </div>
-          <div>
-            <Label htmlFor="barcode">Barcode</Label>
-            <Input id="barcode" {...(register('barcode') as any)} />
-          </div>
-          <div>
-            <Label htmlFor="description">Description</Label>
-            <Input id="description" {...(register('description') as any)} />
           </div>
           <div>
             <Label htmlFor="companyId">Company</Label>
@@ -233,52 +221,71 @@ export default function NewProductPage() {
               <p className="text-xs text-destructive">Create a company before adding products.</p>
             )}
           </div>
-          <div>
-            <Label htmlFor="brandId">Brand</Label>
-            <Select id="brandId" {...(register('brandId') as any)}>
-              <option value="" key="placeholder">
-                Select brand
-              </option>
-              {brands.map((brand) => (
-                <option key={brand.id} value={brand.id}>
-                  {brand.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="categoryId">Category</Label>
-            <Select id="categoryId" {...(register('categoryId') as any)}>
-              <option value="" key="placeholder">
-                Select category
-              </option>
-              {lookup.categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="taxGroupId">Tax group</Label>
-            <Select id="taxGroupId" {...(register('taxGroupId') as any)}>
-              <option value="" key="placeholder">
-                Select tax group
-              </option>
-              {lookup.taxGroups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.code} — {group.name} ({group.rate}%)
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="status">Status</Label>
-            <Select id="status" defaultValue="active" {...(register('status') as any)}>
-              <option value="active">Active</option>
-              <option value="discontinued">Discontinued</option>
-            </Select>
-          </div>
+          <details className="col-span-full">
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+              More options
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <Label htmlFor="nameUr">Urdu name</Label>
+                <Input id="nameUr" dir="rtl" {...(register('nameUr') as any)} />
+              </div>
+              <div>
+                <Label htmlFor="barcode">Barcode</Label>
+                <Input id="barcode" {...(register('barcode') as any)} />
+              </div>
+              <div>
+                <Label htmlFor="description">Description</Label>
+                <Input id="description" {...(register('description') as any)} />
+              </div>
+              <div>
+                <Label htmlFor="brandId">Brand</Label>
+                <Select id="brandId" {...(register('brandId') as any)}>
+                  <option value="" key="placeholder">
+                    Select brand
+                  </option>
+                  {brands.map((brand) => (
+                    <option key={brand.id} value={brand.id}>
+                      {brand.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="categoryId">Category</Label>
+                <Select id="categoryId" {...(register('categoryId') as any)}>
+                  <option value="" key="placeholder">
+                    Select category
+                  </option>
+                  {lookup.categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="taxGroupId">Tax group</Label>
+                <Select id="taxGroupId" {...(register('taxGroupId') as any)}>
+                  <option value="" key="placeholder">
+                    Select tax group
+                  </option>
+                  {lookup.taxGroups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.code} — {group.name} ({group.rate}%)
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="status">Status</Label>
+                <Select id="status" defaultValue="active" {...(register('status') as any)}>
+                  <option value="active">Active</option>
+                  <option value="discontinued">Discontinued</option>
+                </Select>
+              </div>
+            </div>
+          </details>
         </CardContent>
       </Card>
 
@@ -288,7 +295,7 @@ export default function NewProductPage() {
         </CardHeader>
         <CardContent className="space-y-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <Label htmlFor="baseUom">Base unit</Label>
+            <Label htmlFor="baseUom">Unit (e.g. box, packet)</Label>
             <Input id="baseUom" {...(register('baseUom') as any)} />
             {errors.baseUom && <p className="text-xs text-destructive">{errors.baseUom.message}</p>}
           </div>
@@ -305,7 +312,7 @@ export default function NewProductPage() {
             )}
           </div>
           <div>
-            <Label htmlFor="retailerMarginPct">Retailer margin %</Label>
+            <Label htmlFor="retailerMarginPct">Customer margin %</Label>
             <Input
               id="retailerMarginPct"
               type="number"
@@ -314,11 +321,11 @@ export default function NewProductPage() {
             />
           </div>
           <div>
-            <Label htmlFor="mrp">MRP</Label>
+            <Label htmlFor="mrp">MRP (max retail price)</Label>
             <Input id="mrp" type="number" step="0.01" {...(register('mrp') as any)} />
           </div>
           <div>
-            <Label htmlFor="purchasePrice">Purchase price</Label>
+            <Label htmlFor="purchasePrice">Buying price</Label>
             <Input
               id="purchasePrice"
               type="number"
@@ -327,7 +334,7 @@ export default function NewProductPage() {
             />
           </div>
           <div>
-            <Label htmlFor="tradePrice">Trade price</Label>
+            <Label htmlFor="tradePrice">Selling price</Label>
             <Input id="tradePrice" type="number" step="0.01" {...(register('tradePrice') as any)} />
           </div>
         </CardContent>
@@ -373,7 +380,7 @@ export default function NewProductPage() {
       <div className="flex justify-end">
         <Button type="submit" disabled={isSubmitting} variant="default">
           {isSubmitting ? <Save className="h-3.5 w-3.5" /> : null}
-          {isSubmitting ? 'Creating…' : 'Create product'}
+          {isSubmitting ? 'Saving…' : 'Save product'}
         </Button>
       </div>
     </form>

@@ -18,13 +18,10 @@ import {
 import {
   AlertTriangle,
   BarChart3,
-  Boxes,
   CheckCircle2,
-  ClipboardList,
   FileText,
   HandCoins,
   Package,
-  Plus,
   Store,
   TrendingUp,
   Wallet,
@@ -66,31 +63,25 @@ export default async function DashboardPage() {
       label: t('dashboard.salesToday'),
       value: money(summary.salesToday),
       icon: TrendingUp,
+      href: '/sales/invoices',
     },
     {
       label: t('dashboard.salesThisMonth'),
       value: money(summary.salesThisMonth),
       icon: BarChart3,
+      href: '/reports',
     },
     {
       label: t('dashboard.receivables'),
       value: money(summary.receivables),
       icon: HandCoins,
+      href: '/finance/receivables',
     },
     {
-      label: t('dashboard.stockValue'),
-      value: money(summary.stockValue),
-      icon: Boxes,
-    },
-    {
-      label: t('dashboard.retailers'),
-      value: countFormat.format(summary.retailers),
-      icon: Store,
-    },
-    {
-      label: t('dashboard.products'),
-      value: countFormat.format(summary.products),
+      label: t('dashboard.outOfStock'),
+      value: countFormat.format(summary.outOfStock),
       icon: Package,
+      href: '/inventory/stock',
     },
   ];
 
@@ -98,12 +89,7 @@ export default async function DashboardPage() {
     {
       count: summary.overdueInvoices,
       message: t('dashboard.overdueHint', { count: summary.overdueInvoices }),
-      href: '/sales/invoices',
-    },
-    {
-      count: summary.draftInvoices,
-      message: t('dashboard.draftHint', { count: summary.draftInvoices }),
-      href: '/sales/invoices',
+      href: '/finance/receivables',
     },
     {
       count: summary.outOfStock,
@@ -114,45 +100,51 @@ export default async function DashboardPage() {
 
   const quickActions = [
     { label: t('dashboard.newInvoice'), href: '/sales/invoices/new', icon: FileText },
-    { label: t('dashboard.newOrder'), href: '/sales/orders/new', icon: ClipboardList },
     { label: t('dashboard.recordCollection'), href: '/sales/collections/new', icon: Wallet },
     { label: t('dashboard.addRetailer'), href: '/masters/retailers/new', icon: Store },
     { label: t('dashboard.addProduct'), href: '/inventory/products/new', icon: Package },
-    { label: t('dashboard.viewReports'), href: '/reports', icon: BarChart3 },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight">{t('dashboard.title')}</h2>
-          <p className="text-sm text-muted-foreground">
-            {t('dashboard.subtitle', { name: user.tenant?.name ?? '' })}
-          </p>
-        </div>
-        <Button asChild variant="outline">
-          <Link href="/reports">
-            <BarChart3 />
-            {t('dashboard.viewReports')}
-          </Link>
-        </Button>
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight">{t('dashboard.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t('dashboard.subtitle')}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {quickActions.map((action) => {
+          const Icon = action.icon;
+          return (
+            <Button asChild className="h-auto justify-start gap-3 px-4 py-4 text-left" key={action.href} size="lg">
+              <Link href={action.href}>
+                <span className="rounded-md bg-primary/10 p-2 text-primary">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="font-semibold">{action.label}</span>
+              </Link>
+            </Button>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                <CardDescription>{kpi.label}</CardDescription>
-                <span className="rounded-md bg-primary/10 p-2 text-primary">
-                  <Icon className="h-4 w-4" />
-                </span>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-semibold tracking-tight">{kpi.value}</p>
-              </CardContent>
-            </Card>
+            <Link key={kpi.label} href={kpi.href} className="block">
+              <Card className="transition-colors hover:bg-accent/40">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                  <CardDescription>{kpi.label}</CardDescription>
+                  <span className="rounded-md bg-primary/10 p-2 text-primary">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-semibold tracking-tight">{kpi.value}</p>
+                </CardContent>
+              </Card>
+            </Link>
           );
         })}
       </div>
@@ -161,7 +153,7 @@ export default async function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>{t('dashboard.recentInvoices')}</CardTitle>
-            <CardDescription>{t('dashboard.subtitle', { name: user.tenant?.name ?? '' })}</CardDescription>
+            <CardDescription>{t('nav.invoices')}</CardDescription>
           </CardHeader>
           <CardContent>
             {summary.recentInvoices.length === 0 ? (
@@ -236,63 +228,9 @@ export default async function DashboardPage() {
               )}
             </CardContent>
           </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dashboard.quickActions')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {quickActions.map((action) => {
-                const Icon = action.icon;
-                return (
-                  <Button asChild className="w-full justify-start" key={action.href} variant="outline">
-                    <Link href={action.href}>
-                      <Icon />
-                      {action.label}
-                    </Link>
-                  </Button>
-                );
-              })}
-            </CardContent>
-          </Card>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="flex items-center gap-3 p-4">
-            <span className="rounded-md bg-primary/10 p-2 text-primary">
-              <Store className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-xs text-muted-foreground">{t('dashboard.activeRetailers')}</p>
-              <p className="text-lg font-semibold">{countFormat.format(summary.retailers)}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-4">
-            <span className="rounded-md bg-primary/10 p-2 text-primary">
-              <Package className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-xs text-muted-foreground">{t('dashboard.catalog')}</p>
-              <p className="text-lg font-semibold">{countFormat.format(summary.products)}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-4">
-            <span className="rounded-md bg-primary/10 p-2 text-primary">
-              <Plus className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-xs text-muted-foreground">{t('dashboard.draftInvoices')}</p>
-              <p className="text-lg font-semibold">{countFormat.format(summary.draftInvoices)}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }
