@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { denyPermission, tenantApi } from '@/lib/api-helpers';
 const idSchema=z.string().uuid();
+const emptyToNull=(v:unknown)=>typeof v==='string'&&v.trim()===''?null:v;
+const patchSchema=z.object({
+  receiptDate:z.coerce.date().optional(),
+  paymentMethod:z.enum(['cash','cheque','bank','wallet']).optional(),
+  amount:z.coerce.number().positive().optional(),
+  referenceNo:z.preprocess(emptyToNull,z.string().nullable().optional()),
+  notes:z.preprocess(emptyToNull,z.string().nullable().optional()),
+});
 
 export async function GET(_req:Request,{params}:{params:Promise<{id:string}>}){
   const {id}=await params;
@@ -21,4 +29,35 @@ export async function GET(_req:Request,{params}:{params:Promise<{id:string}>}){
       openInvoices:openInvoices.rows.map((i:any)=>({id:i.id, invoiceNo:i.invoice_no, invoiceDate:i.invoice_date, dueDate:i.due_date, total:Number(i.total??0), balance:Number(i.balance??0)})),
     }});
   });
+}
+
+export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
+  const {id}=await params;
+  if(!idSchema.safeParse(id).success) return Response.json({error:{code:'NOT_FOUND',message:'Receipt not found'}},{status:404});
+  try{
+    return await tenantApi(async (client,{tenantId,permissions})=>{
+      const denied=denyPermission(permissions,'collection:manage'); if(denied) return denied;
+      const current=await client.query(`select id, receipt_no, status, amount::text, allocated_amount::text, unallocated_amount::text
+        from receipts where id=$1 and tenant_id=$2 limit 1`,[id,tenantId]);
+      const row=current.rows[0]; if(!row) return Response.json({error:{code:'NOT_FOUND',message:'Receipt not found'}},{status:404});
+      const body=patchSchema.parse(await req.json());
+      const allocated=Number(row.allocated_amount??0);
+      if(body.amount!==undefined&&allocated>0.0001){
+        return Response.json({error:{code:'CONFLICT',message:'Amount cannot be changed after it has been allocated to invoices.'}},{status:409});
+      }
+      const sets:string[]=['updated_at = now()'];
+      const values:unknown[]=[id,tenantId];
+      const add=(sql:string,value:unknown)=>{values.push(value);sets.push(`${sql} = $${values.length}`)};
+      if(body.receiptDate!==undefined) add('receipt_date',body.receiptDate);
+      if(body.paymentMethod!==undefined) add('payment_method',body.paymentMethod);
+      if(body.referenceNo!==undefined) add('reference_no',body.referenceNo);
+      if(body.notes!==undefined) add('notes',body.notes);
+      if(body.amount!==undefined) { add('amount',body.amount); add('unallocated_amount',body.amount-allocated); }
+      await client.query(`update receipts set ${sets.join(', ')} where id=$1 and tenant_id=$2`,values);
+      return Response.json({data:{id, receiptNo:row.receipt_no, amount:body.amount??Number(row.amount??0)}});
+    });
+  }catch(e:any){
+    if(e instanceof z.ZodError) return Response.json({error:{code:'VALIDATION_ERROR',message:e.errors[0]?.message??'Validation failed'}},{status:400});
+    return Response.json({error:{code:'INTERNAL_ERROR',message:e.message??'Internal server error'}},{status:500});
+  }
 }

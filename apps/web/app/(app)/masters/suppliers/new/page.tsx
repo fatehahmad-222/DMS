@@ -9,7 +9,7 @@ export default function NewSupplierPage() {
       title="Add supplier"
       description="Add a supplier you buy stock from."
       endpoint="/api/masters/suppliers"
-      backHref="/masters/suppliers"
+      backHref="/inventory/stock?tab=suppliers"
       fields={supplierFields}
       defaults={supplierDefaults}
       submitLabel="Create supplier"

@@ -21,6 +21,7 @@ export default function PayablesPage() {
       endpoint="/api/lists/payables"
       columns={columns}
       searchPlaceholder="Search by bill or supplier"
+      rowHref={(row) => (row.id ? `/purchases/invoices/${row.id}` : null)}
     />
   );
 }

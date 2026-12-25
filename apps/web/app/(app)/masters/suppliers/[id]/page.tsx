@@ -12,7 +12,7 @@ export default function EditSupplierPage() {
       title="Edit supplier"
       description="Update supplier details."
       endpoint="/api/masters/suppliers"
-      backHref="/masters/suppliers"
+      backHref="/inventory/stock?tab=suppliers"
       fields={supplierFields}
       defaults={supplierDefaults}
       submitLabel="Save changes"

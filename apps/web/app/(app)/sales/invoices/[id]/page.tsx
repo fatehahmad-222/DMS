@@ -136,6 +136,9 @@ export default function InvoiceDetailPage() {
         <div className="flex items-center gap-2">
           <Badge variant={badgeVariant(invoice.status)}>{invoice.status}</Badge>
           <Badge variant="muted">{invoice.deliveryStatus}</Badge>
+          <Button asChild variant="outline">
+            <Link href={`/sales/invoices/${invoice.id}/edit`}>Edit</Link>
+          </Button>
           <PrintButton />
         </div>
       </div>

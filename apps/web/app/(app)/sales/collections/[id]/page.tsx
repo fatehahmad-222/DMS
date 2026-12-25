@@ -17,6 +17,7 @@ export default async function CollectionDetailPage({params}:{params:Promise<{id:
       <Button asChild variant="outline" size="icon"><Link href="/sales/collections"><ArrowLeft className="rtl:rotate-180"/></Link></Button>
       <div><h2 className="text-2xl font-semibold tracking-tight">{data.receiptNo}</h2><p className="text-sm text-muted-foreground">{data.retailerName}</p></div>
       <Badge className="ml-auto" variant={data.status==='posted'?'success':'warning'}>{data.status}</Badge>
+      <Button asChild variant="outline"><Link href={`/sales/collections/${data.id}/edit`}>Edit</Link></Button>
       <PrintButton />
     </div>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

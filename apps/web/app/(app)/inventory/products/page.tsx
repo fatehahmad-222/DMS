@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Badge,
   Button,
@@ -52,6 +53,7 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const router = useRouter();
   const pageSize = 50;
 
   useEffect(() => {
@@ -154,8 +156,12 @@ export default function ProductsPage() {
               </TableHeader>
               <TableBody>
                 {products.map((product) => (
-                  <TableRow key={product.id}>
-                    <TableCell className="font-mono text-xs"><Link className="hover:underline" href={`/inventory/products/${product.id}`}>{product.code}</Link></TableCell>
+                  <TableRow
+                    key={product.id}
+                    className="cursor-pointer hover:bg-muted/50"
+                    onClick={() => router.push(`/inventory/products/${product.id}`)}
+                  >
+                    <TableCell className="font-mono text-xs"><Link className="hover:underline" href={`/inventory/products/${product.id}`} onClick={(event) => event.stopPropagation()}>{product.code}</Link></TableCell>
                     <TableCell className="font-medium">{product.name}</TableCell>
                     <TableCell className="text-muted-foreground">{product.companyName || '-'}</TableCell>
                     <TableCell className="text-muted-foreground">{product.categoryName || '-'}</TableCell>

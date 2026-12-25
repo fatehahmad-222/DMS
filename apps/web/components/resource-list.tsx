@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { statusTone } from '@dms/shared';
 import {
   Badge,
@@ -143,6 +144,7 @@ export function ResourceList({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const router = useRouter();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -254,7 +256,11 @@ export function ResourceList({
                   {rows.map((row, index) => {
                     const href = rowHref ? rowHref(row) : null;
                     return (
-                      <TableRow key={String(row.id ?? index)}>
+                      <TableRow
+                        key={String(row.id ?? index)}
+                        className={href ? 'cursor-pointer hover:bg-muted/50' : undefined}
+                        onClick={href ? () => router.push(href) : undefined}
+                      >
                         {columns.map((column, colIndex) => (
                           <TableCell
                             key={column.key}
@@ -267,7 +273,11 @@ export function ResourceList({
                             }
                           >
                             {colIndex === 0 && href ? (
-                              <Link className="font-medium hover:underline" href={href}>
+                              <Link
+                                className="font-medium hover:underline"
+                                href={href}
+                                onClick={(event) => event.stopPropagation()}
+                              >
                                 {renderCell(row[column.key], column.format)}
                               </Link>
                             ) : (

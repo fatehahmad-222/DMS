@@ -77,13 +77,14 @@ const resources: Record<string, ResourceConfig> = {
   },
   stock: {
     scope: 'tenant',
-    select: "(p.id::text || '-' || w.id::text) as id, p.code as product_code, p.name as product_name, w.name as warehouse_name, sum(sb.qty)::text as qty, sum(sb.reserved_qty)::text as reserved_qty, sum(sb.qty - sb.reserved_qty)::text as available, case when sum(sb.qty) > 0 then (sum(sb.qty * sb.avg_cost) / sum(sb.qty))::text else '0' end as avg_cost, sum(sb.qty * sb.avg_cost)::text as stock_value",
+    select: "(p.id::text || '-' || w.id::text) as id, p.id as product_id, w.id as warehouse_id, p.code as product_code, p.name as product_name, w.name as warehouse_name, sum(sb.qty)::text as qty, sum(sb.reserved_qty)::text as reserved_qty, sum(sb.qty - sb.reserved_qty)::text as available, case when sum(sb.qty) > 0 then (sum(sb.qty * sb.avg_cost) / sum(sb.qty))::text else '0' end as avg_cost, sum(sb.qty * sb.avg_cost)::text as stock_value",
     from: 'stock_balances sb join products p on p.id = sb.product_id join warehouses w on w.id = sb.warehouse_id',
     groupBy: 'p.id, p.code, p.name, w.id, w.name',
     search: ['p.code', 'p.name', 'w.name'],
     order: 'p.name asc, w.name asc',
     map: (row) => ({
-      id: row.id, productCode: row.product_code, productName: row.product_name,
+      id: row.id, productId: row.product_id, warehouseId: row.warehouse_id,
+      productCode: row.product_code, productName: row.product_name,
       warehouseName: row.warehouse_name, qty: Number(row.qty ?? 0),
       reservedQty: Number(row.reserved_qty ?? 0), available: Number(row.available ?? 0),
       avgCost: Number(row.avg_cost ?? 0), stockValue: Number(row.stock_value ?? 0),
