@@ -311,7 +311,7 @@ const resources: Record<string, ResourceConfig> = {
     order: 'p.name asc',
     map: (row) => ({
       id: row.id, code: row.code, name: row.name, categoryName: row.category_name ?? '—',
-      packSize: Number(row.pack_size ?? 1), tradePrice: Number(row.trade_price ?? 0),
+      packSize: row.pack_size ?? '1', tradePrice: row.trade_price ?? '0',
       mrp: Number(row.mrp ?? 0), status: row.status,
     }),
   },

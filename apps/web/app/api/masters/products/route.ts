@@ -16,7 +16,7 @@ const productSchema = z.object({
   categoryId: optionalUuid,
   taxGroupId: optionalUuid,
   baseUom: z.preprocess(emptyToNull, z.string().trim().max(20).nullable().optional()),
-  packSize: z.coerce.number().positive().default(1),
+  packSize: z.string().trim().min(1).default('1'),
   purchasePrice: z.coerce.number().nonnegative().default(0),
   tradePrice: z.coerce.number().nonnegative().default(0),
   trackBatch: z.coerce.boolean().default(false),
@@ -100,7 +100,7 @@ export async function GET(request: Request) {
           name: row.name,
           barcode: row.barcode ?? null,
           baseUom: row.base_uom,
-          packSize: Number(row.pack_size ?? 1),
+          packSize: row.pack_size ?? '1',
           purchasePrice: Number(row.purchase_price ?? 0),
           tradePrice: Number(row.trade_price ?? 0),
           status: row.status,
@@ -193,15 +193,14 @@ export async function POST(request: Request) {
       const result = await client.query<{ id: string }>(
         `insert into products (tenant_id, company_id, category_id, tax_group_id,
              code, name, barcode, base_uom, pack_size,
-             purchase_price, trade_price,
-             track_batch, track_expiry, shelf_life_days,
+             purchase_price, track_batch, track_expiry, shelf_life_days,
              min_stock, status, created_by)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
          returning id`,
         [
           tenantId, companyId, body.categoryId ?? null, body.taxGroupId ?? null,
           body.code, body.name, body.barcode ?? null,
-          body.baseUom ?? 'PCS', body.packSize, body.purchasePrice, body.tradePrice,
+          body.baseUom ?? 'PCS', body.packSize, body.purchasePrice,
           body.trackBatch, body.trackExpiry, body.shelfLifeDays ?? null,
           body.minStock, body.status, user.id,
         ],

@@ -22,7 +22,7 @@ interface ProductRow {
   id: string;
   code: string;
   name: string;
-  packSize: number;
+  packSize: string;
   tradePrice: number;
   status: string;
   companyName: string | null;

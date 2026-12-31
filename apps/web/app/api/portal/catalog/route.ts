@@ -10,6 +10,6 @@ export async function GET(request: Request){
     const count=await client.query(`select count(*)::int as total from products p where ${where}`, values);
     const rows=await client.query(`select p.id,p.code,p.name,p.pack_size,p.trade_price::text,p.mrp::text,p.status,c.name as category_name
       from products p left join categories c on c.id=p.category_id where ${where} order by p.name asc limit $${values.length+1} offset $${values.length+2}`, [...values,q.pageSize,q.offset]);
-    return paginated(rows.rows.map((r:any)=>({id:r.id,code:r.code,name:r.name,categoryName:r.category_name??'-',packSize:Number(r.pack_size??1),tradePrice:Number(r.trade_price??0),mrp:Number(r.mrp??0),status:r.status})), count.rows[0]?.total??0, q);
+    return paginated(rows.rows.map((r:any)=>({id:r.id,code:r.code,name:r.name,categoryName:r.category_name??'-',packSize:r.pack_size??'1',tradePrice:r.trade_price??'0',mrp:r.mrp??'0',status:r.status})), count.rows[0]?.total??0, q);
   });
 }

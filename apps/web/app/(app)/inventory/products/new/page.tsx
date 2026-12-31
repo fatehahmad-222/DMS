@@ -6,16 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import {
-  Button,
-  Input,
-  Label,
-  Select,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@dms/ui';
+import { Button, Input, Label, Select, Card, CardContent, CardHeader, CardTitle } from '@dms/ui';
 import { Save } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { CategoryPicker } from '@/components/category-picker';
@@ -72,17 +63,13 @@ const formSchema = z.object({
   taxGroupId: z.string().optional().nullable(),
   baseUom: z.string().trim().min(1, 'Unit is required'),
   packSize: z.preprocess(
-    (value) => (value === '' || value === null || value === undefined ? 1 : Number(value)),
-    z.number().positive('Pack size must be greater than 0'),
+    (value) => (value === '' || value === null || value === undefined ? 1 : String(value)),
+    z.string().regex(/^[A-Za-z0-9]+$/, 'Pack size must be alphanumeric').optional(),
   ),
   purchasePrice: numberField(0),
-  tradePrice: numberField(0),
-  trackBatch: z.boolean().default(false),
-  trackExpiry: z.boolean().default(false),
   shelfLifeDate: z.preprocess(
     (value) => (value === '' || value === null || value === undefined ? '' : String(value).trim()),
-    z
-      .string()
+    z.string()
       .refine((value) => value === '' || parseShelfLifeDate(value) !== null, {
         message: 'Use DD-MM-YYYY (e.g. 12-03-2029)',
       })
@@ -90,6 +77,8 @@ const formSchema = z.object({
         message: 'Date must be in the future',
       }),
   ),
+  trackBatch: z.boolean().default(false),
+  trackExpiry: z.boolean().default(false),
   minStock: numberField(0),
   status: z.enum(['active', 'discontinued']),
 });
@@ -104,11 +93,7 @@ async function fetchApi<T>(path: string): Promise<T | null> {
 }
 
 export default function NewProductPage() {
-  const [lookup, setLookup] = useState<LookupData>({
-    companies: [],
-    categories: [],
-    taxGroups: [],
-  });
+  const [lookup, setLookup] = useState<LookupData>({ companies: [], categories: [], taxGroups: [] });
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
@@ -128,9 +113,8 @@ export default function NewProductPage() {
       categoryId: '',
       taxGroupId: '',
       baseUom: 'PCS',
-      packSize: 1,
+      packSize: '',
       purchasePrice: 0,
-      tradePrice: 0,
       trackBatch: false,
       trackExpiry: false,
       shelfLifeDate: '',
@@ -168,10 +152,9 @@ export default function NewProductPage() {
         baseUom: values.baseUom,
         packSize: values.packSize,
         purchasePrice: values.purchasePrice,
-        tradePrice: values.tradePrice,
         trackBatch: values.trackBatch,
         trackExpiry: values.trackExpiry,
-        shelfLifeDays: values.shelfLifeDate ? parseShelfLifeDate(values.shelfLifeDate) : null,
+        shelfLifeDate: values.shelfLifeDate || null,
         minStock: values.minStock,
         status: values.status,
       };
@@ -285,8 +268,7 @@ export default function NewProductPage() {
             <Label htmlFor="packSize">Pack size</Label>
             <Input
               id="packSize"
-              type="number"
-              step="1"
+              inputMode="text"
               {...(register('packSize') as any)}
             />
             {errors.packSize && (
@@ -301,10 +283,6 @@ export default function NewProductPage() {
               step="0.01"
               {...(register('purchasePrice') as any)}
             />
-          </div>
-          <div>
-            <Label htmlFor="tradePrice">Selling price</Label>
-            <Input id="tradePrice" type="number" step="0.01" {...(register('tradePrice') as any)} />
           </div>
         </CardContent>
       </Card>

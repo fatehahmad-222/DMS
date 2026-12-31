@@ -44,7 +44,7 @@ interface ProductItem {
   id: string;
   code: string;
   name: string;
-  packSize: number;
+  packSize: string;
   uom: string;
   purchasePrice: number;
   tradePrice: number;

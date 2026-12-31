@@ -63,7 +63,7 @@ export async function GET() {
           id: row.id,
           code: row.code,
           name: row.name,
-          packSize: Number(row.pack_size ?? 1),
+          packSize: row.pack_size ?? '1',
           uom: row.base_uom ?? 'PCS',
           purchasePrice: Number(row.purchase_price ?? 0),
           tradePrice: Number(row.trade_price ?? 0),

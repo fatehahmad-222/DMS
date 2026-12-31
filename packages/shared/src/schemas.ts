@@ -128,7 +128,7 @@ export const productSchema = z.object({
   description: z.string().trim().optional().nullable(),
   barcode: z.string().trim().optional().nullable(),
   baseUom: z.string().trim().default('PCS'),
-  packSize: positiveDecimal.default('1'),
+  packSize: z.string().trim().min(1).default('1'),
   weightGrams: nonNegativeDecimal.optional().nullable(),
   tariffCode: z.string().trim().optional().nullable(),
   mrp: nonNegativeDecimal.default('0'),
