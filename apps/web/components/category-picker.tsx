@@ -26,7 +26,6 @@ export function CategoryPicker({
   id = 'categoryId',
 }: CategoryPickerProps) {
   const [creating, setCreating] = useState(false);
-  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [createdCategories, setCreatedCategories] = useState<CategoryOption[]>([]);
@@ -37,19 +36,19 @@ export function CategoryPicker({
   ];
 
   const handleCreate = async () => {
-    if (!code.trim() || !name.trim()) {
-      toast.error('Category code and name are required');
+    if (!name.trim()) {
+      toast.error('Category name is required');
       return;
     }
+    const code = name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'CATEGORY';
     setSaving(true);
     try {
       const created = await apiFetch<CategoryOption>('/api/masters/categories', {
         method: 'POST',
-        body: JSON.stringify({ code: code.trim(), name: name.trim() }),
+        body: JSON.stringify({ code, name: name.trim() }),
       });
       setCreatedCategories((previous) => [...previous, created]);
       onChange(created.id);
-      setCode('');
       setName('');
       setCreating(false);
       toast.success('Category added');
@@ -83,20 +82,12 @@ export function CategoryPicker({
         </Button>
       ) : (
         <div className="space-y-2 rounded-md border border-border bg-muted/40 p-3">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Input
-              aria-label="Category code"
-              placeholder="Category code"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-            />
-            <Input
-              aria-label="Category name"
-              placeholder="Category name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </div>
+          <Input
+            aria-label="Category name"
+            placeholder="Category name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
           <div className="flex gap-2">
             <Button type="button" size="sm" disabled={saving} onClick={handleCreate}>
               {saving ? 'Saving…' : 'Save category'}
