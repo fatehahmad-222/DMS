@@ -40,6 +40,27 @@ const numberField = (fallback = 0) =>
     z.number().nonnegative(),
   );
 
+const shelfLifeDatePattern = /^(\d{2})-(\d{2})-(\d{4})$/;
+
+function parseShelfLifeDate(value: string): number | null {
+  const match = shelfLifeDatePattern.exec(value.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((date.getTime() - todayUtc) / 86_400_000);
+}
+
 const formSchema = z.object({
   code: z.string().trim().min(1, 'Code is required'),
   name: z.string().trim().min(1, 'Name is required'),
@@ -55,9 +76,16 @@ const formSchema = z.object({
   tradePrice: numberField(0),
   trackBatch: z.boolean().default(false),
   trackExpiry: z.boolean().default(false),
-  shelfLifeDays: z.preprocess(
-    (value) => (value === '' || value === null || value === undefined ? null : Number(value)),
-    z.number().int().positive().nullable().optional(),
+  shelfLifeDate: z.preprocess(
+    (value) => (value === '' || value === null || value === undefined ? '' : String(value).trim()),
+    z
+      .string()
+      .refine((value) => value === '' || parseShelfLifeDate(value) !== null, {
+        message: 'Use DD-MM-YYYY (e.g. 12-03-2029)',
+      })
+      .refine((value) => value === '' || (parseShelfLifeDate(value) ?? 0) > 0, {
+        message: 'Date must be in the future',
+      }),
   ),
   minStock: numberField(0),
   status: z.enum(['active', 'discontinued']),
@@ -99,7 +127,7 @@ export default function NewProductPage() {
       tradePrice: 0,
       trackBatch: false,
       trackExpiry: false,
-      shelfLifeDays: null,
+      shelfLifeDate: '',
       minStock: 0,
       status: 'active',
     },
@@ -125,10 +153,20 @@ export default function NewProductPage() {
   const onSubmit = async (values: FormValues) => {
     try {
       const payload = {
-        ...values,
+        code: values.code,
+        name: values.name,
         barcode: values.barcode?.trim() || null,
+        companyId: values.companyId,
         taxGroupId: values.taxGroupId ?? null,
-        shelfLifeDays: values.shelfLifeDays ?? null,
+        baseUom: values.baseUom,
+        packSize: values.packSize,
+        purchasePrice: values.purchasePrice,
+        tradePrice: values.tradePrice,
+        trackBatch: values.trackBatch,
+        trackExpiry: values.trackExpiry,
+        shelfLifeDays: values.shelfLifeDate ? parseShelfLifeDate(values.shelfLifeDate) : null,
+        minStock: values.minStock,
+        status: values.status,
       };
       await apiFetch('/api/masters/products', {
         method: 'POST',
@@ -273,13 +311,17 @@ export default function NewProductPage() {
             <Label htmlFor="trackExpiry">Track expiry</Label>
           </div>
           <div>
-            <Label htmlFor="shelfLifeDays">Shelf life (days)</Label>
+            <Label htmlFor="shelfLifeDate">Shelf life / expiry date (DD-MM-YYYY)</Label>
             <Input
-              id="shelfLifeDays"
-              type="number"
-              step="1"
-              {...(register('shelfLifeDays', { setValueAs: (v: string) => (v === '' || v === null || v === undefined ? null : Number(v)) }) as any)}
+              id="shelfLifeDate"
+              type="text"
+              inputMode="numeric"
+              placeholder="12-03-2029"
+              {...(register('shelfLifeDate') as any)}
             />
+            {errors.shelfLifeDate && (
+              <p className="text-xs text-destructive">{errors.shelfLifeDate.message}</p>
+            )}
           </div>
           <div>
             <Label htmlFor="minStock">Min stock</Label>
