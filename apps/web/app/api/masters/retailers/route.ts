@@ -1,22 +1,20 @@
 import { cookies } from 'next/headers';
 import { authenticateToken, SESSION_COOKIE, withTenantClient } from '@/lib/auth';
 import { denyPermission } from '@/lib/api-helpers';
-import { query } from '@/lib/db';
 import { z } from 'zod';
-import { errors } from '@dms/shared';
 
 const emptyToNull = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? null : value;
 const optionalText = z.preprocess(emptyToNull, z.string().trim().nullable().optional());
-const optionalEmail = z.preprocess(emptyToNull, z.string().trim().email().nullable().optional());
 const optionalUuid = z.preprocess(emptyToNull, z.string().uuid().nullable().optional());
 
+const generateRetailerCode = (name: string) => {  return name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'RETAILER';
+};
+
 const retailerSchema = z.object({
-  code: z.string().trim().min(1),
   name: z.string().trim().min(1),
   ownerName: optionalText,
   phone: optionalText,
-  email: optionalEmail,
   routeId: optionalUuid,
   outletClass: z.enum(['A', 'B', 'C']).default('C'),
   creditLimit: z.coerce.number().nonnegative().default(0),
@@ -114,10 +112,11 @@ export async function POST(request: Request) {
 
     return await withTenantClient({ tenantId, platformAdmin: user.isPlatformAdmin }, async (client) => {
       const body = retailerSchema.parse(await request.json());
+    const code = generateRetailerCode(body.name);
 
       const existing = await client.query<{ count: string }>(
         'select count(*)::text as count from retailers where tenant_id = $1 and lower(code) = lower($2) and deleted_at is null',
-        [tenantId, body.code],
+        [tenantId, code],
       );
       if (existing.rows[0]?.count !== '0') {
         return Response.json({ error: { code: 'CONFLICT', message: 'A retailer with this code already exists' } }, { status: 409 });
@@ -134,18 +133,18 @@ export async function POST(request: Request) {
       }
 
       const result = await client.query<{ id: string }>(
-        `insert into retailers (tenant_id, code, name, owner_name, phone, email, route_id,
+        `insert into retailers (tenant_id, code, name, owner_name, phone, route_id,
              outlet_class, credit_limit, credit_days, status, created_by)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
          returning id`,
         [
-          tenantId, body.code, body.name, body.ownerName ?? null, body.phone ?? null,
-          body.email ?? null, body.routeId ?? null, body.outletClass, body.creditLimit,
+          tenantId, code, body.name, body.ownerName ?? null, body.phone ?? null,
+          body.routeId ?? null, body.outletClass, body.creditLimit,
           body.creditDays, body.status, user.id,
         ],
       );
 
-      return Response.json({ data: { id: result.rows[0].id, code: body.code } }, { status: 201 });
+      return Response.json({ data: { id: result.rows[0].id, code: code } }, { status: 201 });
     });
   } catch (e: any) {
     if (e instanceof z.ZodError) {

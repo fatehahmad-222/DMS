@@ -19,17 +19,10 @@ import { Save } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
 const formSchema = z.object({
-  code: z.string().trim().min(1, 'Code is required'),
   name: z.string().trim().min(1, 'Name is required'),
   ownerName: z.string().trim().optional().nullable(),
   phone: z.string().trim().optional().nullable(),
-  email: z
-    .union([z.string().trim().email('Invalid email'), z.literal('')])
-    .optional()
-    .nullable(),
   outletClass: z.enum(['A', 'B', 'C']),
-  creditLimit: z.number().nonnegative(),
-  creditDays: z.number().int().nonnegative(),
   status: z.enum(['pending', 'active', 'blocked']),
 });
 
@@ -45,14 +38,10 @@ export default function NewRetailerPage() {
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      code: '',
       name: '',
       ownerName: '',
       phone: '',
-      email: '',
       outletClass: 'C',
-      creditLimit: 0,
-      creditDays: 0,
       status: 'active',
     },
   });
@@ -63,9 +52,6 @@ export default function NewRetailerPage() {
         ...values,
         ownerName: values.ownerName?.trim() || null,
         phone: values.phone?.trim() || null,
-        email: values.email?.trim() || null,
-        creditLimit: Number(values.creditLimit) || 0,
-        creditDays: Number(values.creditDays) || 0,
       };
       await apiFetch('/api/masters/retailers', {
         method: 'POST',
@@ -102,11 +88,6 @@ export default function NewRetailerPage() {
             <Label htmlFor="phone">Phone</Label>
             <Input id="phone" {...(register('phone') as any)} />
           </div>
-          <div className="col-span-full">
-            <Label htmlFor="code">Customer code</Label>
-            <Input id="code" {...(register('code') as any)} />
-            {errors.code && <p className="text-xs text-destructive">{errors.code.message}</p>}
-          </div>
           <details className="col-span-full">
             <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
               More options
@@ -117,35 +98,12 @@ export default function NewRetailerPage() {
                 <Input id="ownerName" {...(register('ownerName') as any)} />
               </div>
               <div>
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" {...(register('email') as any)} />
-                {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-              </div>
-              <div>
                 <Label htmlFor="outletClass">Customer size</Label>
                 <Select defaultValue="C" {...(register('outletClass') as any)}>
                   <option value="A">A (large)</option>
                   <option value="B">B (medium)</option>
                   <option value="C">C (small)</option>
                 </Select>
-              </div>
-              <div>
-                <Label htmlFor="creditLimit">Maximum credit</Label>
-                <Input
-                  id="creditLimit"
-                  type="number"
-                  step="0.0001"
-                  {...(register('creditLimit', { setValueAs: (v: string) => (v === '' ? 0 : Number(v)) }) as any)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="creditDays">Days to pay</Label>
-                <Input
-                  id="creditDays"
-                  type="number"
-                  step="1"
-                  {...(register('creditDays', { setValueAs: (v: string) => (v === '' ? 0 : Number(v)) }) as any)}
-                />
               </div>
               <div>
                 <Label htmlFor="status">Status</Label>
