@@ -11,19 +11,13 @@ const optionalUuid = z.preprocess(emptyToNull, z.string().uuid().nullable().opti
 const productSchema = z.object({
   code: z.string().trim().min(1, 'Code is required'),
   name: z.string().trim().min(1, 'Name is required'),
-  nameUr: optionalText,
-  description: optionalText,
   barcode: optionalText,
   companyId: optionalUuid,
-  brandId: optionalUuid,
-  categoryId: optionalUuid,
   taxGroupId: optionalUuid,
   baseUom: z.preprocess(emptyToNull, z.string().trim().max(20).nullable().optional()),
   packSize: z.coerce.number().positive().default(1),
-  mrp: z.coerce.number().nonnegative().default(0),
   purchasePrice: z.coerce.number().nonnegative().default(0),
   tradePrice: z.coerce.number().nonnegative().default(0),
-  retailerMarginPct: z.coerce.number().nonnegative().default(0),
   trackBatch: z.coerce.boolean().default(false),
   trackExpiry: z.coerce.boolean().default(false),
   shelfLifeDays: z.preprocess(
@@ -31,8 +25,6 @@ const productSchema = z.object({
     z.coerce.number().int().positive().nullable().optional(),
   ),
   minStock: z.coerce.number().nonnegative().default(0),
-  reorderLevel: z.coerce.number().nonnegative().default(0),
-  maxStock: z.coerce.number().nonnegative().default(0),
   status: z.enum(['active', 'discontinued']).default('active'),
 });
 
@@ -178,26 +170,6 @@ export async function POST(request: Request) {
         companyId = companyResult.rows[0].id;
       }
 
-      if (body.brandId) {
-        const brandResult = await client.query<{ id: string }>(
-          'select id from brands where id = $1 and tenant_id = $2 and deleted_at is null',
-          [body.brandId, tenantId],
-        );
-        if (!brandResult.rows[0]) {
-          return Response.json({ error: { code: 'NOT_FOUND', message: 'Brand not found' } }, { status: 404 });
-        }
-      }
-
-      if (body.categoryId) {
-        const categoryResult = await client.query<{ id: string }>(
-          'select id from categories where id = $1 and tenant_id = $2 and deleted_at is null',
-          [body.categoryId, tenantId],
-        );
-        if (!categoryResult.rows[0]) {
-          return Response.json({ error: { code: 'NOT_FOUND', message: 'Category not found' } }, { status: 404 });
-        }
-      }
-
       if (body.taxGroupId) {
         const taxResult = await client.query<{ id: string }>(
           'select id from tax_groups where id = $1 and tenant_id = $2 and deleted_at is null',
@@ -209,19 +181,19 @@ export async function POST(request: Request) {
       }
 
       const result = await client.query<{ id: string }>(
-        `insert into products (tenant_id, company_id, brand_id, category_id, tax_group_id,
-             code, name, name_ur, description, barcode, base_uom, pack_size,
-             mrp, purchase_price, trade_price, retailer_margin_pct,
+        `insert into products (tenant_id, company_id, tax_group_id,
+             code, name, barcode, base_uom, pack_size,
+             purchase_price, trade_price,
              track_batch, track_expiry, shelf_life_days,
-             min_stock, reorder_level, max_stock, status, created_by)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+             min_stock, status, created_by)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
          returning id`,
         [
-          tenantId, companyId, body.brandId ?? null, body.categoryId ?? null, body.taxGroupId ?? null,
-          body.code, body.name, body.nameUr ?? null, body.description ?? null, body.barcode ?? null,
-          body.baseUom ?? 'PCS', body.packSize, body.mrp, body.purchasePrice, body.tradePrice,
-          body.retailerMarginPct, body.trackBatch, body.trackExpiry, body.shelfLifeDays ?? null,
-          body.minStock, body.reorderLevel, body.maxStock, body.status, user.id,
+          tenantId, companyId, body.taxGroupId ?? null,
+          body.code, body.name, body.barcode ?? null,
+          body.baseUom ?? 'PCS', body.packSize, body.purchasePrice, body.tradePrice,
+          body.trackBatch, body.trackExpiry, body.shelfLifeDays ?? null,
+          body.minStock, body.status, user.id,
         ],
       );
 

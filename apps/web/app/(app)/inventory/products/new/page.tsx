@@ -25,18 +25,12 @@ interface LookupItem {
   name: string;
 }
 
-interface BrandItem extends LookupItem {
-  companyId: string | null;
-}
-
 interface TaxGroupItem extends LookupItem {
   rate: number;
 }
 
 interface LookupData {
   companies: LookupItem[];
-  brands: BrandItem[];
-  categories: LookupItem[];
   taxGroups: TaxGroupItem[];
 }
 
@@ -49,22 +43,16 @@ const numberField = (fallback = 0) =>
 const formSchema = z.object({
   code: z.string().trim().min(1, 'Code is required'),
   name: z.string().trim().min(1, 'Name is required'),
-  nameUr: z.string().trim().optional().nullable(),
   barcode: z.string().trim().optional().nullable(),
-  description: z.string().trim().optional().nullable(),
   companyId: z.string().min(1, 'Company is required'),
-  brandId: z.string().optional().nullable(),
-  categoryId: z.string().optional().nullable(),
   taxGroupId: z.string().optional().nullable(),
   baseUom: z.string().trim().min(1, 'Unit is required'),
   packSize: z.preprocess(
     (value) => (value === '' || value === null || value === undefined ? 1 : Number(value)),
     z.number().positive('Pack size must be greater than 0'),
   ),
-  mrp: numberField(0),
   purchasePrice: numberField(0),
   tradePrice: numberField(0),
-  retailerMarginPct: numberField(0),
   trackBatch: z.boolean().default(false),
   trackExpiry: z.boolean().default(false),
   shelfLifeDays: z.preprocess(
@@ -72,8 +60,6 @@ const formSchema = z.object({
     z.number().int().positive().nullable().optional(),
   ),
   minStock: numberField(0),
-  reorderLevel: numberField(0),
-  maxStock: numberField(0),
   status: z.enum(['active', 'discontinued']),
 });
 
@@ -89,8 +75,6 @@ async function fetchApi<T>(path: string): Promise<T | null> {
 export default function NewProductPage() {
   const [lookup, setLookup] = useState<LookupData>({
     companies: [],
-    brands: [],
-    categories: [],
     taxGroups: [],
   });
   const [loading, setLoading] = useState(true);
@@ -100,46 +84,32 @@ export default function NewProductPage() {
     register,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema) as any,
     defaultValues: {
       code: '',
       name: '',
-      nameUr: '',
       barcode: '',
-      description: '',
       companyId: '',
-      brandId: '',
-      categoryId: '',
       taxGroupId: '',
       baseUom: 'PCS',
       packSize: 1,
-      mrp: 0,
       purchasePrice: 0,
       tradePrice: 0,
-      retailerMarginPct: 0,
       trackBatch: false,
       trackExpiry: false,
       shelfLifeDays: null,
       minStock: 0,
-      reorderLevel: 0,
-      maxStock: 0,
       status: 'active',
     },
   });
-
-  const selectedCompany = watch('companyId');
-  const brands = selectedCompany
-    ? lookup.brands.filter((brand) => !brand.companyId || brand.companyId === selectedCompany)
-    : lookup.brands;
 
   useEffect(() => {
     (async () => {
       try {
         const data = await fetchApi<LookupData>('/api/masters/products/lookups');
-        const next: LookupData = data ?? { companies: [], brands: [], categories: [], taxGroups: [] };
+        const next: LookupData = data ?? { companies: [], taxGroups: [] };
         setLookup(next);
         if (next.companies.length > 0) {
           setValue('companyId', next.companies[0].id);
@@ -156,12 +126,8 @@ export default function NewProductPage() {
     try {
       const payload = {
         ...values,
-        nameUr: values.nameUr?.trim() || null,
         barcode: values.barcode?.trim() || null,
-        description: values.description?.trim() || null,
-        brandId: values.brandId || null,
-        categoryId: values.categoryId || null,
-        taxGroupId: values.taxGroupId || null,
+        taxGroupId: values.taxGroupId ?? null,
         shelfLifeDays: values.shelfLifeDays ?? null,
       };
       await apiFetch('/api/masters/products', {
@@ -227,42 +193,8 @@ export default function NewProductPage() {
             </summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <Label htmlFor="nameUr">Urdu name</Label>
-                <Input id="nameUr" dir="rtl" {...(register('nameUr') as any)} />
-              </div>
-              <div>
                 <Label htmlFor="barcode">Barcode</Label>
                 <Input id="barcode" {...(register('barcode') as any)} />
-              </div>
-              <div>
-                <Label htmlFor="description">Description</Label>
-                <Input id="description" {...(register('description') as any)} />
-              </div>
-              <div>
-                <Label htmlFor="brandId">Brand</Label>
-                <Select id="brandId" {...(register('brandId') as any)}>
-                  <option value="" key="placeholder">
-                    Select brand
-                  </option>
-                  {brands.map((brand) => (
-                    <option key={brand.id} value={brand.id}>
-                      {brand.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="categoryId">Category</Label>
-                <Select id="categoryId" {...(register('categoryId') as any)}>
-                  <option value="" key="placeholder">
-                    Select category
-                  </option>
-                  {lookup.categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </Select>
               </div>
               <div>
                 <Label htmlFor="taxGroupId">Tax group</Label>
@@ -312,19 +244,6 @@ export default function NewProductPage() {
             )}
           </div>
           <div>
-            <Label htmlFor="retailerMarginPct">Customer margin %</Label>
-            <Input
-              id="retailerMarginPct"
-              type="number"
-              step="0.01"
-              {...(register('retailerMarginPct') as any)}
-            />
-          </div>
-          <div>
-            <Label htmlFor="mrp">MRP (max retail price)</Label>
-            <Input id="mrp" type="number" step="0.01" {...(register('mrp') as any)} />
-          </div>
-          <div>
             <Label htmlFor="purchasePrice">Buying price</Label>
             <Input
               id="purchasePrice"
@@ -365,14 +284,6 @@ export default function NewProductPage() {
           <div>
             <Label htmlFor="minStock">Min stock</Label>
             <Input id="minStock" type="number" step="1" {...(register('minStock') as any)} />
-          </div>
-          <div>
-            <Label htmlFor="reorderLevel">Reorder level</Label>
-            <Input id="reorderLevel" type="number" step="1" {...(register('reorderLevel') as any)} />
-          </div>
-          <div>
-            <Label htmlFor="maxStock">Max stock</Label>
-            <Input id="maxStock" type="number" step="1" {...(register('maxStock') as any)} />
           </div>
         </CardContent>
       </Card>

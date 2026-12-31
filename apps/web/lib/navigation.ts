@@ -48,6 +48,7 @@ const tenantGroups: NavGroup[] = [
     labelKey: 'nav.inventory',
     items: [
       { href: '/inventory/products', labelKey: 'nav.products', icon: Package, permission: 'product:view' },
+      { href: '/masters/companies', labelKey: 'nav.companies', icon: Building2, permission: 'company:view' },
       { href: '/inventory/stock', labelKey: 'nav.stock', icon: Boxes, permission: 'inventory:view' },
       { href: '/purchases/invoices', labelKey: 'nav.purchaseInvoices', icon: ShoppingCart, permission: 'purchase:view' },
     ],
