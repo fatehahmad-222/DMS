@@ -13,6 +13,7 @@ const productSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
   barcode: optionalText,
   companyId: optionalUuid,
+  categoryId: optionalUuid,
   taxGroupId: optionalUuid,
   baseUom: z.preprocess(emptyToNull, z.string().trim().max(20).nullable().optional()),
   packSize: z.coerce.number().positive().default(1),
@@ -79,7 +80,7 @@ export async function GET(request: Request) {
         `select count(*)::int as total from products p where ${where}`, values,
       );
       const rows = await client.query(
-        `select p.id, p.code, p.name, p.barcode, p.base_uom, p.pack_size, p.mrp, p.purchase_price,
+        `select p.id, p.code, p.name, p.barcode, p.base_uom, p.pack_size, p.purchase_price,
                 p.trade_price, p.status, p.company_id, p.category_id, p.brand_id,
                 co.name as company_name, ca.name as category_name, br.name as brand_name
          from products p
@@ -100,7 +101,6 @@ export async function GET(request: Request) {
           barcode: row.barcode ?? null,
           baseUom: row.base_uom,
           packSize: Number(row.pack_size ?? 1),
-          mrp: Number(row.mrp ?? 0),
           purchasePrice: Number(row.purchase_price ?? 0),
           tradePrice: Number(row.trade_price ?? 0),
           status: row.status,
@@ -170,6 +170,16 @@ export async function POST(request: Request) {
         companyId = companyResult.rows[0].id;
       }
 
+      if (body.categoryId) {
+        const categoryResult = await client.query<{ id: string }>(
+          'select id from categories where id = $1 and tenant_id = $2 and deleted_at is null',
+          [body.categoryId, tenantId],
+        );
+        if (!categoryResult.rows[0]) {
+          return Response.json({ error: { code: 'NOT_FOUND', message: 'Category not found' } }, { status: 404 });
+        }
+      }
+
       if (body.taxGroupId) {
         const taxResult = await client.query<{ id: string }>(
           'select id from tax_groups where id = $1 and tenant_id = $2 and deleted_at is null',
@@ -181,15 +191,15 @@ export async function POST(request: Request) {
       }
 
       const result = await client.query<{ id: string }>(
-        `insert into products (tenant_id, company_id, tax_group_id,
+        `insert into products (tenant_id, company_id, category_id, tax_group_id,
              code, name, barcode, base_uom, pack_size,
              purchase_price, trade_price,
              track_batch, track_expiry, shelf_life_days,
              min_stock, status, created_by)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
          returning id`,
         [
-          tenantId, companyId, body.taxGroupId ?? null,
+          tenantId, companyId, body.categoryId ?? null, body.taxGroupId ?? null,
           body.code, body.name, body.barcode ?? null,
           body.baseUom ?? 'PCS', body.packSize, body.purchasePrice, body.tradePrice,
           body.trackBatch, body.trackExpiry, body.shelfLifeDays ?? null,

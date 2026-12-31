@@ -23,7 +23,6 @@ interface ProductRow {
   code: string;
   name: string;
   packSize: number;
-  mrp: number;
   tradePrice: number;
   status: string;
   companyName: string | null;
@@ -144,13 +143,12 @@ export default function ProductsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
+                  <TableHead>Serial no</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Company</TableHead>
                   <TableHead>Category</TableHead>
                   <TableHead className="text-end">Pack size</TableHead>
                   <TableHead className="text-end">Trade price</TableHead>
-                  <TableHead className="text-end">MRP</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -169,7 +167,6 @@ export default function ProductsPage() {
                     <TableCell className="text-end font-mono text-xs">
                       {formatMoney(product.tradePrice)}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-xs">{formatMoney(product.mrp)}</TableCell>
                     <TableCell>
                       <Badge variant={product.status === 'active' ? 'success' : 'muted'}>
                         {product.status}

@@ -18,6 +18,7 @@ import {
 } from '@dms/ui';
 import { Save } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { CategoryPicker } from '@/components/category-picker';
 
 interface LookupItem {
   id: string;
@@ -31,6 +32,7 @@ interface TaxGroupItem extends LookupItem {
 
 interface LookupData {
   companies: LookupItem[];
+  categories: LookupItem[];
   taxGroups: TaxGroupItem[];
 }
 
@@ -62,10 +64,11 @@ function parseShelfLifeDate(value: string): number | null {
 }
 
 const formSchema = z.object({
-  code: z.string().trim().min(1, 'Code is required'),
+  code: z.string().trim().min(1, 'Serial no is required'),
   name: z.string().trim().min(1, 'Name is required'),
   barcode: z.string().trim().optional().nullable(),
   companyId: z.string().min(1, 'Company is required'),
+  categoryId: z.string().optional().nullable(),
   taxGroupId: z.string().optional().nullable(),
   baseUom: z.string().trim().min(1, 'Unit is required'),
   packSize: z.preprocess(
@@ -103,6 +106,7 @@ async function fetchApi<T>(path: string): Promise<T | null> {
 export default function NewProductPage() {
   const [lookup, setLookup] = useState<LookupData>({
     companies: [],
+    categories: [],
     taxGroups: [],
   });
   const [loading, setLoading] = useState(true);
@@ -112,6 +116,7 @@ export default function NewProductPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema) as any,
@@ -120,6 +125,7 @@ export default function NewProductPage() {
       name: '',
       barcode: '',
       companyId: '',
+      categoryId: '',
       taxGroupId: '',
       baseUom: 'PCS',
       packSize: 1,
@@ -137,7 +143,7 @@ export default function NewProductPage() {
     (async () => {
       try {
         const data = await fetchApi<LookupData>('/api/masters/products/lookups');
-        const next: LookupData = data ?? { companies: [], taxGroups: [] };
+        const next: LookupData = data ?? { companies: [], categories: [], taxGroups: [] };
         setLookup(next);
         if (next.companies.length > 0) {
           setValue('companyId', next.companies[0].id);
@@ -157,6 +163,7 @@ export default function NewProductPage() {
         name: values.name,
         barcode: values.barcode?.trim() || null,
         companyId: values.companyId,
+        categoryId: values.categoryId || null,
         taxGroupId: values.taxGroupId ?? null,
         baseUom: values.baseUom,
         packSize: values.packSize,
@@ -197,7 +204,7 @@ export default function NewProductPage() {
         </CardHeader>
         <CardContent className="space-y-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <Label htmlFor="code">Code</Label>
+            <Label htmlFor="code">Serial no</Label>
             <Input id="code" {...(register('code') as any)} />
             {errors.code && <p className="text-xs text-destructive">{errors.code.message}</p>}
           </div>
@@ -225,6 +232,11 @@ export default function NewProductPage() {
               <p className="text-xs text-destructive">Create a company before adding products.</p>
             )}
           </div>
+          <CategoryPicker
+            categories={lookup.categories}
+            value={watch('categoryId') ?? ''}
+            onChange={(id) => setValue('categoryId', id)}
+          />
           <details className="col-span-full">
             <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
               More options
